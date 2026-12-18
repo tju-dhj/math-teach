@@ -1,10 +1,10 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { BookOpen, CalendarDays, ClipboardList, Clock3, Gift, LayoutGrid, List, Snowflake, UsersRound, ChevronDown, Info, ContactRound, BadgeCheck, GraduationCap, ArrowRight, ChevronRight, Images } from "lucide-react";
+import { BookOpen, CalendarDays, ClipboardList, Clock3, Gift, LayoutGrid, List, Snowflake, UsersRound, ChevronDown, Info, ContactRound, BadgeCheck, GraduationCap, ArrowRight, ChevronRight } from "lucide-react";
 import { art, campRate, PER_LESSON, courseLabel, hasWinterDates, dateLabel, dateRange, endOfCourse, GIFT_END, hours, irregular, MAX_SEATS, OFFER_DATE, priceText, STUDIO } from "@/lib/winter";
 import type {Catalog, Course, Slip, Lesson, Subject} from "@/lib/winter";
 import { api, Artwork, Brand, Drop, FeeInfo, Notice, Sheet, TeacherContact } from "./ui";
-import { Faculty, Pending, Posters, SubjectBar } from "./showcase";
+import { Faculty, Pending, PosterView, SubjectBar } from "./showcase";
 import { Enrollment, MyBookings, readDemo, saveDemo } from "./parent";
 
 function Offer({click,expired}:{click:()=>void;expired:boolean}){
@@ -22,6 +22,7 @@ export default function Home({initial}:{initial:Catalog}){
   const [data,setData]=useState(initial),[warning,setWarning]=useState("");
   const [grade,setGrade]=useState("全部"),[subject,setSubject]=useState<Subject>("数学"),[view,setView]=useState<"cards"|"timetable">("cards"),[day,setDay]=useState("");
   const [selected,select]=useState<Course|null>(null),[signing,sign]=useState(false),[mine,setMine]=useState(false),[offer,setOffer]=useState(false);
+  const [poster,setPoster]=useState<Course|null>(null);
   const [demo,setDemo]=useState<Slip[]>([]),[nav,setNav]=useState("classes");
   const preview=data.studio.mode==="preview",paused=data.studio.mode==="paused", expired=data.now>=GIFT_END;
   const refresh=useCallback(async()=>{
@@ -30,20 +31,38 @@ export default function Home({initial}:{initial:Catalog}){
   },[]);
   useEffect(()=>{
     setDemo(readDemo());
+    // Keep links shared before posters moved to individual courses working.
+    const followOldLink=()=>{
+      if(window.location.hash!=="#posters")return;
+      window.history.replaceState(window.history.state,"","#classes");
+      document.getElementById("classes")?.scrollIntoView({behavior:"instant"});
+    };
+    followOldLink();
+    window.addEventListener("hashchange",followOldLink);
     const focus=()=>{if(!document.hidden){void refresh();setDemo(readDemo());}};
     const timer=setInterval(focus,30000);
     window.addEventListener("focus",focus);
     document.addEventListener("visibilitychange",focus);
     const scroll=()=>{
-      const active=["guide","faculty","posters","classes"].find(id=>(document.getElementById(id)?.getBoundingClientRect().top??Infinity)<window.innerHeight*.38);
+      const active=["guide","faculty","classes"].find(id=>(document.getElementById(id)?.getBoundingClientRect().top??Infinity)<window.innerHeight*.38);
       setNav(window.scrollY+window.innerHeight>=document.documentElement.scrollHeight-3?"guide":active||"classes");
     };
     scroll();
     window.addEventListener("scroll",scroll,{passive:true});
-    return ()=>{clearInterval(timer);window.removeEventListener("focus",focus);document.removeEventListener("visibilitychange",focus);window.removeEventListener("scroll",scroll)};
+    return ()=>{clearInterval(timer);window.removeEventListener("focus",focus);document.removeEventListener("visibilitychange",focus);window.removeEventListener("scroll",scroll);window.removeEventListener("hashchange",followOldLink)};
   },[refresh]);
   function updateDemo(rows:Slip[]){saveDemo(rows);setDemo(rows);}
   function open(c:Course,form:boolean){select(c);sign(form)}
+  function courseActions(c:Course){
+    const full=c.taken>=MAX_SEATS,ended=endOfCourse(c)<=data.now;
+    const enrolled=preview&&demo.some(b=>b.courseId===c.id&&!b.cancelled);
+    return <div className="course-actions" role="group" aria-label={c.name}>
+      <button className="ghost" type="button" onClick={()=>open(c,false)}>课程详情</button>
+      {c.poster&&<button className="ghost" type="button" aria-haspopup="dialog" onClick={()=>setPoster(c)}>课程海报</button>}
+      <button className="primary" type="button" onClick={()=>enrolled?setMine(true):open(c,true)} disabled={full||paused||ended}>
+        {ended?"已结束":full?"已满班":paused?"暂停报名":enrolled?"查看报名":preview?"体验报名":"立即报名"}</button>
+    </div>
+  }
   const courses=useMemo(()=>data.courses.map(c=>preview?{...c,taken:demo.filter(b=>b.courseId===c.id&&!b.cancelled).length}:c),[data,preview,demo]);
   function pick(s:Subject){setSubject(s);setGrade("全部");setDay("");setView("cards")}
   const listed=courses.filter(c=>c.subject===subject);
@@ -67,7 +86,7 @@ export default function Home({initial}:{initial:Catalog}){
     <header className="topbar"><div className="wrap header-row">
       <Brand/>
       <nav aria-label="主要导航">
-        {([["classes","选课报名"],["posters","课程海报"],["faculty","师资介绍"],["guide","报名须知"]] as const).map(([anchor,title])=>
+        {([["classes","选课报名"],["faculty","师资介绍"],["guide","报名须知"]] as const).map(([anchor,title])=>
           <a href={"#"+anchor} key={anchor} className={nav===anchor?"on":""} aria-current={nav===anchor?"location":undefined}>{title}</a>)}
       </nav>
       <button className="my-btn" onClick={()=>setMine(true)}><ClipboardList size={19}/>我的报名</button>
@@ -85,7 +104,7 @@ export default function Home({initial}:{initial:Catalog}){
             <p>{subject==="数学"&&isCamp?"六至八年级  ·  13 讲  ·  每讲 2 小时":listed.length?"每班限 12 人，提前锁定名额":"师资与招生信息陆续更新"}</p>
             <div className="cover-actions">
               <a className="primary" href="#classes" onClick={()=>{if(!listed.length)pick("数学");else setView("cards")}}>{listed.length?"选课报名":"查看数学班"}<ArrowRight size={18}/></a>
-              <a className="cover-link" href="#posters"><Images size={18}/>课程海报</a>
+              <a className="cover-link" href="#faculty"><GraduationCap size={18}/>师资介绍</a>
             </div>
           </div>
         </div>
@@ -111,10 +130,8 @@ export default function Home({initial}:{initial:Catalog}){
         {view==="timetable"&&days.length>0&&<div className="day-picker"><Drop value={pickDay} label="筛选上课日期" change={setDay}><option value="">全部日期</option>{days.map(d=><option value={d} key={d}>{dateLabel(d,true)}</option>)}</Drop></div>}
         {view==="cards"?
           <div className="course-grid">{filtered.map(c=>{
-            const full=c.taken>=MAX_SEATS,ended=endOfCourse(c)<=data.now,closed=full||paused||ended;
             const label=courseLabel(c.name);
             const period=Number(c.start.slice(0,2))<12?"上午班":Number(c.start.slice(0,2))>=18?"晚间班":"下午班";
-            const enrolled=preview&&demo.some(b=>b.courseId===c.id&&!b.cancelled);
             return <article className={"course tone-"+art(c)} key={c.id}>
               <button className="course-top" onClick={()=>open(c,false)} aria-label={"查看"+c.name+"的课程安排"}>
                 <div><h3>{label.title}</h3><span className="subject-label">{label.level||period}{c.lessons.length>0&&<> · {c.lessons.length} 讲</>}<span className="small-cap"> · 限 {MAX_SEATS} 人</span></span></div>
@@ -124,11 +141,7 @@ export default function Home({initial}:{initial:Catalog}){
                 <p className="time"><Clock3 size={18}/>{hours(c)}{irregular(c)&&<small>常规</small>}</p>
                 <p className="date"><CalendarDays size={17}/>{dateRange(c)}</p>
                 <div className="seat-line"><Status course={c}/>{c.price!==null&&<span className="fee">{campRate(c)?priceText(PER_LESSON)+" / 次":priceText(c.price)}</span>}</div>
-                <div className="course-actions">
-                  <button className="ghost" onClick={()=>open(c,false)}>课程详情</button>
-                  <button className="primary" onClick={()=>enrolled?setMine(true):open(c,true)} disabled={closed}>
-                    {ended?"已结束":full?"已满班":paused?"暂停报名":enrolled?"查看报名":preview?"体验报名":"立即报名"}</button>
-                </div>
+                {courseActions(c)}
               </div>
             </article>
           })}</div>:
@@ -136,13 +149,12 @@ export default function Home({initial}:{initial:Catalog}){
             <div className="tt-row tt-head"><span>上课时段</span><span>班级</span><span>{pickDay?"本讲内容":"上课日期"}</span><span>剩余名额</span><span>选课</span></div>
             {rows.map(({c,lesson},i)=><div className={"tt-row tone-"+art(c)} key={c.id+i}>
               <span className="tt-time">{hours(c,lesson)}</span><button className="tt-name" onClick={()=>open(c,false)}><Artwork course={c}/><span>{courseLabel(c.name).title}{courseLabel(c.name).level&&<em>{courseLabel(c.name).level}</em>}</span></button>
-              <span className="tt-day">{lesson?lesson.title||"内容待公布":dateRange(c)}{!lesson&&irregular(c)&&" · 部分时段有调整"}</span>
-              <Status course={c}/><button className="ghost" onClick={()=>open(c,false)}>详情与报名</button>
+              <span className={lesson?"tt-day":"tt-day tt-dates"}>{lesson?lesson.title||"内容待公布":dateRange(c)}{!lesson&&irregular(c)&&" · 部分时段有调整"}</span>
+              <Status course={c}/>{courseActions(c)}
             </div>)}
           </div>}
         </>}
       </section>
-      <Posters courses={courses}/>
       <Faculty faculty={data.faculty} key={subject} subject={subject} pick={pick} hasClass={s=>courses.some(c=>c.subject===s)}/>
       <section className="wrap guide" id="guide"><div className="heading"><h2>报名须知</h2></div>
         <FeeInfo studio={data.studio} course={rate}/>
@@ -159,6 +171,7 @@ export default function Home({initial}:{initial:Catalog}){
       <p className="muted">仅锁定名额还不能获得赠课。{preview?"当前为课表示例，体验报名不会占用正式名额。":"请联系戴老师确认实缴金额和缴费方式。"}</p>
       {!preview&&<TeacherContact contact={data.studio.contact}/>}
     </Sheet>}
+    {poster&&<PosterView course={poster} close={()=>setPoster(null)}/>}
     {selected&&<Enrollment course={selected} catalog={data} begin={signing} demo={demo} updateDemo={updateDemo} refresh={refresh} close={()=>select(null)} showMine={()=>{select(null);setMine(true)}}/>}
     {mine&&<MyBookings catalog={data} demo={demo} updateDemo={updateDemo} refresh={refresh} close={()=>setMine(false)}/>}
   </>

@@ -108,7 +108,6 @@ export const samples: Course[] = [
 export const MAX_POSTER_BYTES = 8*1024*1024;
 export function posterURL(id:string) { return isBundledPoster(id) ? "/courses/"+id+".webp?v=winter2027" : "/api/poster/"+encodeURIComponent(id); }
 export function posterFull(id:string){return isBundledPoster(id)?"/courses/"+id+".png":posterURL(id)}
-export function posterPreview(id:string){return isBundledPoster(id)?"/courses/"+id+"-preview.webp":posterURL(id)}
 export function eligible(b: Pick<Booking,"created"|"paid"|"cancelled">) {
   return b.cancelled === null && b.paid !== null && b.created < GIFT_END && b.paid < GIFT_END;
 }

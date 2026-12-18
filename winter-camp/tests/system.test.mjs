@@ -81,7 +81,13 @@ test("camp API on isolated temporary storage",async t=>{
   const teacher=login.cookie;
   assert.equal((await post(dash,teacher,"/api/winter","http://other.invalid")).status,403);
   await t.test("public posters and instructor resume are complete, same-origin downloads",async()=>{
-    assert.match(html,/海报/);assert.match(html,/师资介绍/);assert.match(html,/工作室创始人/);
+    assert.doesNotMatch(html, /id="posters"|href="#posters"|class="poster-card"/);
+    const actions=[...html.matchAll(/<div class="course-actions"[^>]*>(.*?)<\/div>/gs)];
+    assert.equal(actions.length,pub.courses.length);
+    for(const [,buttons] of actions){
+      assert.deepEqual([...buttons.matchAll(/<button[^>]*>(.*?)<\/button>/g)].map(m=>m[1]),["课程详情","课程海报","暂停报名"]);
+    }
+    assert.match(html,/师资介绍/);assert.match(html,/工作室创始人/);
     assert.match(html,/化学/);assert.match(html,/物理/);
     assert.equal(new Set(pub.courses.map(c=>c.poster)).size,3);
     for(const file of ["courses/grade-6.png","courses/grade-7.png","courses/grade-8.png","studio/mr-dai.pdf"]){

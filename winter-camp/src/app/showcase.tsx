@@ -3,7 +3,7 @@ import {
   ArrowRight, Atom, ChevronRight, Download, ExternalLink, FileText, FlaskConical,
   Ruler, UserRound, ZoomIn, ZoomOut
 } from "lucide-react";
-import { isBundledPoster, posterFull, posterPreview, posterURL, SUBJECTS } from "@/lib/winter";
+import { isBundledPoster, posterFull, posterURL, SUBJECTS } from "@/lib/winter";
 import type { Course, Subject } from "@/lib/winter";
 import { portrait, RESUME, type Instructor } from "@/lib/faculty";
 import { Sheet, TeacherContact } from "./ui";
@@ -34,14 +34,10 @@ export function Pending({subject,contact,pick,hasTeacher}:{subject:Subject;conta
 function posterTitle(course:Course){
   return course.poster&&isBundledPoster(course.poster)?course.grade+course.subject:course.name;
 }
-const highlights:Record<string,string>={
-  "grade-6":"比与比例、立体图形、方程组",
-  "grade-7":"平行线、三角形与几何证明",
-  "grade-8":"坐标系、函数与四边形"
-};
-function PosterView({course,close}:{course:Course;close:()=>void}){
-  const id=course.poster!, title=posterTitle(course);
+export function PosterView({course,close}:{course:Course;close:()=>void}){
+  const id=course.poster, title=posterTitle(course);
   const [zoom,toggle]=useState(false),[fail,retry]=useState(false);
+  if(!id)return null;
   return <Sheet title={title+"课程海报"} wide close={close} label="手机可长按图片保存，也可打开原图后双指放大"
     footer={<div className="poster-tools">
       <button className="ghost" type="button" aria-pressed={zoom} onClick={()=>toggle(!zoom)}>
@@ -54,33 +50,6 @@ function PosterView({course,close}:{course:Course;close:()=>void}){
         <img src={posterURL(id)} alt={title+"完整课程海报"} onError={()=>retry(true)}/>
       </div>}
   </Sheet>
-}
-
-export function Posters({courses}:{courses:Course[]}){
-  const [view,open]=useState<Course|null>(null);
-  const posters=Array.from(new Map(courses.filter(c=>c.poster).map(c=>[c.poster!,c])).values());
-  return <section id="posters" className="wrap showcase">
-    <div className="showcase-title"><h2>课程海报</h2><span>点击放大，长按保存</span></div>
-    {!posters.length?<p className="empty">课程海报待公布</p>:<div className="gallery">
-      {posters.map(c=>{
-        const title=posterTitle(c), id=c.poster!, count=courses.filter(k=>k.poster===id).length;
-        return <article className="poster-card" key={id}>
-          <button className="poster-cover" onClick={()=>open(c)} aria-label={"放大查看"+title+"海报"}>
-            <img src={posterPreview(id)} alt={title+"招生海报缩略图"} loading="lazy" decoding="async" width="480" height="889"/>
-            <span><ZoomIn size={20}/></span>
-          </button>
-          <div className="poster-label">
-            <div><h3>{title}</h3>{highlights[id]&&<p className="focus-topics">{highlights[id]}</p>}<p>{count>1?count+" 个班级 · ":""}{c.lessons.length?c.lessons.length+" 讲 · ":""}{isBundledPoster(id)?"高清 PNG":"课程安排"}</p></div>
-            <div className="poster-options">
-              <button type="button" className="ghost" onClick={()=>open(c)}><ZoomIn size={16}/>查看</button>
-              <a className="ghost" download href={posterFull(id)+"?download=1"} aria-label={"下载"+title+"海报原图"}><Download size={16}/>下载</a>
-            </div>
-          </div>
-        </article>
-      })}
-    </div>}
-    {view&&<PosterView key={view.id} course={view} close={()=>open(null)}/>}
-  </section>
 }
 
 function Resume({close}:{close:()=>void}){
