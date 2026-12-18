@@ -1,17 +1,17 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { BookOpen, CalendarDays, ClipboardList, Clock3, Gift, LayoutGrid, List, Snowflake, UsersRound, ChevronDown, Info, ContactRound, BadgeCheck, CalendarClock, GraduationCap } from "lucide-react";
+import { BookOpen, CalendarDays, ClipboardList, Clock3, Gift, LayoutGrid, List, Snowflake, UsersRound, ChevronDown, Info, ContactRound, BadgeCheck, GraduationCap, ArrowRight, ChevronRight, Images } from "lucide-react";
 import { art, campRate, PER_LESSON, courseLabel, hasWinterDates, dateLabel, dateRange, endOfCourse, GIFT_END, hours, irregular, MAX_SEATS, OFFER_DATE, priceText, STUDIO } from "@/lib/winter";
-import type {Catalog, Course, Slip, Lesson} from "@/lib/winter";
+import type {Catalog, Course, Slip, Lesson, Subject} from "@/lib/winter";
 import { api, Artwork, Brand, Drop, FeeInfo, Notice, Sheet, TeacherContact } from "./ui";
+import { Faculty, Pending, Posters, SubjectBar } from "./showcase";
 import { Enrollment, MyBookings, readDemo, saveDemo } from "./parent";
 
 function Offer({click,expired}:{click:()=>void;expired:boolean}){
-  if(expired)return <div className="expired"><CalendarClock size={22}/>查看上课时间，选择适合孩子的班级</div>;
-  return <button className="offer" onClick={click} aria-label="查看早鸟赠课说明">
-    <img src="/gift.webp" width="86" height="86" alt=""/>
-    <span className="offer-message"><span>1 月 11 日前报名并缴费</span><b>赠送 <em>1 次</em> 价值 <em>¥250</em> 的正课</b></span>
-    <span className="offer-edge">早鸟礼</span>
+  if(expired)return null;
+  return <button className="early-strip" onClick={click} aria-label="查看早鸟赠课说明">
+    <Gift size={21}/><b>早鸟礼</b>
+    <span>报名并缴费，1 月 10 日 23:59 截止</span><strong>赠 1 次价值 250 元的正课</strong><ChevronRight size={18}/>
   </button>
 }
 function Status({course:c}:{course:Course}){
@@ -20,7 +20,7 @@ function Status({course:c}:{course:Course}){
 }
 export default function Home({initial}:{initial:Catalog}){
   const [data,setData]=useState(initial),[warning,setWarning]=useState("");
-  const [grade,setGrade]=useState("全部"),[subject,setSubject]=useState("全部"),[view,setView]=useState<"cards"|"timetable">("cards"),[day,setDay]=useState("");
+  const [grade,setGrade]=useState("全部"),[subject,setSubject]=useState<Subject>("数学"),[view,setView]=useState<"cards"|"timetable">("cards"),[day,setDay]=useState("");
   const [selected,select]=useState<Course|null>(null),[signing,sign]=useState(false),[mine,setMine]=useState(false),[offer,setOffer]=useState(false);
   const [demo,setDemo]=useState<Slip[]>([]),[nav,setNav]=useState("classes");
   const preview=data.studio.mode==="preview",paused=data.studio.mode==="paused", expired=data.now>=GIFT_END;
@@ -34,23 +34,27 @@ export default function Home({initial}:{initial:Catalog}){
     const timer=setInterval(focus,30000);
     window.addEventListener("focus",focus);
     document.addEventListener("visibilitychange",focus);
-    const scroll=()=>{const guide=document.getElementById("guide"); setNav(guide&&guide.getBoundingClientRect().top<window.innerHeight*.48?"guide":"classes")};
+    const scroll=()=>{
+      const active=["guide","faculty","posters","classes"].find(id=>(document.getElementById(id)?.getBoundingClientRect().top??Infinity)<window.innerHeight*.38);
+      setNav(window.scrollY+window.innerHeight>=document.documentElement.scrollHeight-3?"guide":active||"classes");
+    };
+    scroll();
     window.addEventListener("scroll",scroll,{passive:true});
     return ()=>{clearInterval(timer);window.removeEventListener("focus",focus);document.removeEventListener("visibilitychange",focus);window.removeEventListener("scroll",scroll)};
   },[refresh]);
   function updateDemo(rows:Slip[]){saveDemo(rows);setDemo(rows);}
   function open(c:Course,form:boolean){select(c);sign(form)}
   const courses=useMemo(()=>data.courses.map(c=>preview?{...c,taken:demo.filter(b=>b.courseId===c.id&&!b.cancelled).length}:c),[data,preview,demo]);
-  const grades=Array.from(new Set(courses.map(c=>c.grade)));
-  const subjects=Array.from(new Set(courses.map(c=>c.subject)));
+  function pick(s:Subject){setSubject(s);setGrade("全部");setDay("");setView("cards")}
+  const listed=courses.filter(c=>c.subject===subject);
+  const grades=Array.from(new Set(listed.map(c=>c.grade)));
   const cleanGrade=grades.includes(grade)?grade:"全部";
-  const cleanSubject=subjects.some(s=>s===subject)?subject:"全部";
-  const filtered=courses.filter(c=>(cleanGrade==="全部"||c.grade===cleanGrade)&&(cleanSubject==="全部"||c.subject===cleanSubject));
+  const filtered=listed.filter(c=>cleanGrade==="全部"||c.grade===cleanGrade);
   const days=Array.from(new Set(filtered.flatMap(c=>c.lessons.map(l=>l.date).filter(Boolean)))).sort();
   const pickDay=days.includes(day)?day:"";
   const rows=filtered.flatMap<{c:Course;lesson?:Lesson}>(c=>pickDay?c.lessons.filter(l=>l.date===pickDay).map(l=>({c,lesson:l})): [{c,lesson:undefined}])
      .sort((a,b)=>hours(a.c,a.lesson).localeCompare(hours(b.c,b.lesson)));
-  const isCamp=filtered.length>0&&filtered.every(hasWinterDates);
+  const isCamp=listed.length>0&&listed.every(hasWinterDates);
   const rate=filtered.length>0&&filtered.every(c=>campRate(c))?filtered[0]:undefined;
   const noticeItems=[
     ...(isCamp?[["哪几天上课？","年前共 8 讲，1 月 23 日至 26 日、28 日至 31 日上课，1 月 27 日休息。年后共 5 讲，2 月 14 日至 16 日、18 日至 19 日上课，2 月 17 日休息。点击“课程详情”可查看每一讲的主题与时间。"]]:[]),
@@ -63,40 +67,49 @@ export default function Home({initial}:{initial:Catalog}){
     <header className="topbar"><div className="wrap header-row">
       <Brand/>
       <nav aria-label="主要导航">
-        <a href="#classes" className={nav==="classes"&&view==="cards"?"on":""} onClick={()=>setView("cards")}>选课报名</a>
-        <a href="#classes" className={nav==="classes"&&view==="timetable"?"on":""} onClick={()=>setView("timetable")}>上课时间表</a>
-        <a href="#guide" className={nav==="guide"?"on":""}>报名须知</a>
+        {([["classes","选课报名"],["posters","课程海报"],["faculty","师资介绍"],["guide","报名须知"]] as const).map(([anchor,title])=>
+          <a href={"#"+anchor} key={anchor} className={nav===anchor?"on":""} aria-current={nav===anchor?"location":undefined}>{title}</a>)}
       </nav>
       <button className="my-btn" onClick={()=>setMine(true)}><ClipboardList size={19}/>我的报名</button>
     </div></header>
     <main>
-      <section className="hero">
-        <div className="hero-art" aria-hidden="true"><img src="/winter.webp" width={1728} height={864} alt="" fetchPriority="high"/></div>
-        <div className="wrap hero-main">
-          <div className="hero-copy">
-            <div className="eyebrow"><Snowflake size={19}/>2027 · 上海嘉定<span>招生报名</span></div>
-            <h1 aria-label="寒假数学思维冬令营">寒假数学思维<span>冬令营<svg viewBox="0 0 176 18" fill="none" aria-hidden="true"><path d="M4 13Q75 -2 171 8M26 16Q82 6 149 9" stroke="#FFAD28" strokeWidth="5" strokeLinecap="round"/></svg></span></h1>
-            <p>每班限 <b>12</b> 人，<span>选择合适的时段，</span>提前锁定名额。</p>
-            <Offer expired={expired} click={()=>setOffer(true)}/>
+      <section className="wrap cover" aria-label={subject+"招生介绍"}>
+        <div className="landscape">
+          <picture aria-hidden="true">
+            <source media="(max-width: 690px)" srcSet="/studio/skyline-mobile.webp"/>
+            <img className="landscape-art" src="/studio/skyline.webp" alt="" width={2098} height={749} fetchPriority="high"/>
+          </picture>
+          <div className="cover-text">
+            <div className="location"><Snowflake size={18}/>2027 · 上海嘉定<Snowflake size={18}/></div>
+            <h1>{subject==="数学"?<>寒假数学思维<span>冬令营</span></>:<>{subject}课程<span>{listed.length?"招生报名":"待公布"}</span></>}</h1>
+            <p>{subject==="数学"&&isCamp?"六至八年级  ·  13 讲  ·  每讲 2 小时":listed.length?"每班限 12 人，提前锁定名额":"师资与招生信息陆续更新"}</p>
+            <div className="cover-actions">
+              <a className="primary" href="#classes" onClick={()=>{if(!listed.length)pick("数学");else setView("cards")}}>{listed.length?"选课报名":"查看数学班"}<ArrowRight size={18}/></a>
+              <a className="cover-link" href="#posters"><Images size={18}/>课程海报</a>
+            </div>
           </div>
         </div>
+        {listed.length>0&&<Offer expired={expired} click={()=>setOffer(true)}/>}
       </section>
       <section className="wrap classes" id="classes">
-        <div className="section-head"><div className="heading"><h2>{view==="cards"?"选择班级":"上课时间表"}</h2>
-          {preview?<span className="sample-flag"><Info size={15}/>课表示例，暂未开放正式报名</span>:paused?<span className="sample-flag">已暂停报名</span>:<span className="sample-flag live-now"><BadgeCheck size={17}/>{!courses.length?"待公布":courses.every(c=>c.taken>=MAX_SEATS)?"全部满班":courses.every(c=>endOfCourse(c)<=data.now)?"课程已结束":"开放报名 · 每班 12 人"}</span>}
+        <h2 className="sr-title">选择班级</h2>
+        <div className="choose-line">
+          <SubjectBar courses={courses} pick={pick} subject={subject}/>
+          {listed.length>0&&<span className={"sample-flag"+(!preview&&!paused?" live-now":"")} role="status">
+            <BadgeCheck size={16}/>{preview?"课表示例，暂未开放正式报名":paused?"已暂停报名":listed.every(c=>endOfCourse(c)<=data.now)?"课程已结束":listed.every(c=>c.taken>=MAX_SEATS)?"全部满班":"开放报名 · 每班 12 人"}
+          </span>}
+        </div>
+        {warning&&<Notice>{warning}<button className="link" onClick={()=>void refresh()}>刷新</button></Notice>}
+        {!listed.length?<Pending pick={pick} contact={data.studio.contact} subject={subject} hasTeacher={data.faculty.some(p=>p.subject===subject)}/>:<>
+        <div className="section-head"><div className="filters">
+          {grades.length>1?<div className="tabs" role="group" aria-label="筛选年级">{["全部",...grades].map(g=>
+            <button key={g} aria-pressed={cleanGrade===g} onClick={()=>{setGrade(g);setDay("")}}>{g==="全部"?"全部年级":g}</button>)}</div>:<h2>{subject}班级</h2>}
         </div>
         <div className="segmented"><button aria-pressed={view==="cards"} onClick={()=>setView("cards")}><LayoutGrid size={17}/>班级</button>
           <button aria-pressed={view==="timetable"} onClick={()=>setView("timetable")}><List size={18}/>课表</button></div>
         </div>
-        <div className="filters">
-          {grades.length>1 && <div className="tabs" role="group" aria-label="筛选年级">{["全部",...grades].map(g=>
-            <button key={g} aria-pressed={cleanGrade===g} onClick={()=>{setGrade(g);setDay("")}}>{g==="全部"?"全部年级":g}</button>)}</div>}
-          {subjects.length>1&&<Drop value={cleanSubject} label="筛选科目" change={setSubject}><option value="全部">全部科目</option>{subjects.map(s=><option key={s}>{s}</option>)}</Drop>}
-          {view==="timetable"&&days.length>0&&<Drop value={pickDay} label="筛选上课日期" change={setDay}><option value="">全部日期</option>{days.map(d=><option value={d} key={d}>{dateLabel(d,true)}</option>)}</Drop>}
-        </div>
-        {warning&&<Notice>{warning}<button className="link" onClick={()=>void refresh()}>刷新</button></Notice>}
-        {!filtered.length?<div className="empty"><CalendarClock size={34}/><strong>{courses.length?"这个年级暂未安排该科目":"班级安排待公布"}</strong>
-          {courses.length>0&&<button className="link" onClick={()=>{setGrade("全部");setSubject("全部")}}>查看所有班级</button>}</div>:view==="cards"?
+        {view==="timetable"&&days.length>0&&<div className="day-picker"><Drop value={pickDay} label="筛选上课日期" change={setDay}><option value="">全部日期</option>{days.map(d=><option value={d} key={d}>{dateLabel(d,true)}</option>)}</Drop></div>}
+        {view==="cards"?
           <div className="course-grid">{filtered.map(c=>{
             const full=c.taken>=MAX_SEATS,ended=endOfCourse(c)<=data.now,closed=full||paused||ended;
             const label=courseLabel(c.name);
@@ -104,7 +117,7 @@ export default function Home({initial}:{initial:Catalog}){
             const enrolled=preview&&demo.some(b=>b.courseId===c.id&&!b.cancelled);
             return <article className={"course tone-"+art(c)} key={c.id}>
               <button className="course-top" onClick={()=>open(c,false)} aria-label={"查看"+c.name+"的课程安排"}>
-                <div><h3>{label.title}</h3><span className="subject-label">{label.level||period}{c.lessons.length>0&&<> · {c.lessons.length} 讲</>}</span></div>
+                <div><h3>{label.title}</h3><span className="subject-label">{label.level||period}{c.lessons.length>0&&<> · {c.lessons.length} 讲</>}<span className="small-cap"> · 限 {MAX_SEATS} 人</span></span></div>
                 <Artwork course={c}/>
               </button>
               <div className="course-body">
@@ -127,7 +140,10 @@ export default function Home({initial}:{initial:Catalog}){
               <Status course={c}/><button className="ghost" onClick={()=>open(c,false)}>详情与报名</button>
             </div>)}
           </div>}
+        </>}
       </section>
+      <Posters courses={courses}/>
+      <Faculty faculty={data.faculty} key={subject} subject={subject} pick={pick} hasClass={s=>courses.some(c=>c.subject===s)}/>
       <section className="wrap guide" id="guide"><div className="heading"><h2>报名须知</h2></div>
         <FeeInfo studio={data.studio} course={rate}/>
         <div className="guide-rows">

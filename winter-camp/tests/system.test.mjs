@@ -6,7 +6,7 @@ import { once } from "node:events";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, readFile } from "node:fs/promises";
 import { DatabaseSync } from "node:sqlite";
 import camp from "../release/calendar-test.cjs";
 
@@ -80,6 +80,66 @@ test("camp API on isolated temporary storage",async t=>{
   assert.equal(login.status,200);assert(login.cookie);
   const teacher=login.cookie;
   assert.equal((await post(dash,teacher,"/api/winter","http://other.invalid")).status,403);
+  await t.test("public posters and instructor resume are complete, same-origin downloads",async()=>{
+    assert.match(html,/海报/);assert.match(html,/师资介绍/);assert.match(html,/工作室创始人/);
+    assert.match(html,/化学/);assert.match(html,/物理/);
+    assert.equal(new Set(pub.courses.map(c=>c.poster)).size,3);
+    for(const file of ["courses/grade-6.png","courses/grade-7.png","courses/grade-8.png","studio/mr-dai.pdf"]){
+      const r=await get("/"+file+"?download=1");
+      assert.equal(r.status,200);assert.match(r.headers.get("content-disposition"),/^attachment;.*filename\*=UTF-8/);
+      const bytes=await readFile("public/"+file);
+      assert.equal(r.headers.get("content-length"),String(bytes.length));
+      assert(Buffer.from(await r.arrayBuffer()).equals(bytes));
+      const h=await fetch(origin+"/"+file,{method:"HEAD"});
+      assert.equal(h.status,200);assert.match(h.headers.get("content-disposition"),/^inline/);
+      assert.equal(h.headers.get("content-length"),String(bytes.length));
+    }
+    for(const path of ["/studio/dai.webp","/studio/skyline.webp","/studio/skyline-mobile.webp","/studio/profile.webp","/studio/brush.woff2"]){
+      const r=await get(path);assert.equal(r.status,200);assert((await r.arrayBuffer()).byteLength>5000);
+    }
+    assert.equal((await get("/studio/mr-dai-private.pdf")).status,404);
+    assert.equal((await get("/courses/grade-9.png")).status,404);
+  });
+  await t.test("subject profiles, drafts, portraits, publishing and revision control",async()=>{
+    const all=(await post(dash,teacher)).body.faculty;
+    assert.deepEqual(all.map(p=>p.subject),["数学","物理","化学"]);
+    assert.deepEqual(pub.faculty.map(p=>p.name),["戴老师"]);
+    const save=profile=>({action:"instructor",profile});
+    assert.equal((await post(save({...all[0],visible:false}),teacher)).status,400);
+    assert.equal((await post(save({...all[1],visible:true}),teacher)).status,400);
+    const draft={...all[1],name:"教师草稿",credential:"测试资质",bio:"未发布的个人介绍"};
+    assert.equal((await post(save(draft))).status,403);
+    const data=await readFile("public/studio/mark.webp");
+    async function upload(bytes,cookie=teacher) {
+      const f=new FormData(); f.set("payload",JSON.stringify(save(draft)));
+      f.set("poster",new Blob([bytes],{type:"image/webp"}),"demo.webp");
+      return fetch(origin+"/api/winter",{method:"POST",body:f,headers:{Origin:origin,Cookie:cookie}});
+    }
+    assert.equal((await upload(data,"")).status,403);
+    assert.equal((await upload(Buffer.from("<div>invalid image type</div>"))).status,400);
+    const added=await upload(data);
+    assert.equal(added.status,200);
+    const info=(await added.json()).faculty[1],path="/api/portrait/"+info.avatar;
+    assert(info.avatar);assert.equal(info.revision,1);
+    assert.equal((await get(path)).status,404);
+    assert.equal((await fetch(origin+path,{headers:{Cookie:teacher}})).status,200);
+    assert(!(await (await get("/")).text()).includes(draft.name));
+    assert.equal((await post(save(draft),teacher)).status,409);
+    assert.equal((await post(save({...info,avatar:crypto.randomUUID()}),teacher)).status,409);
+    const publish=await post(save({...info,name:"测试物理老师",visible:true}),teacher);
+    assert.equal(publish.status,200);
+    const visible=publish.body.faculty[1];
+    assert.equal((await catalog()).faculty[1].name,visible.name);
+    assert.equal((await catalog()).courses.length,4);
+    assert(Buffer.from(await (await get(path)).arrayBuffer()).equals(data));
+    assert.equal((await get("/api/poster/"+info.avatar)).status,404);
+    const hidden=await post(save({...visible,visible:false}),teacher);
+    assert.equal(hidden.status,200);assert.equal((await get(path)).status,404);
+    const remove=await post(save({...hidden.body.faculty[1],avatar:null}),teacher);
+    assert.equal(remove.status,200);
+    assert.equal((await fetch(origin+path,{headers:{Cookie:teacher}})).status,404);
+    assert.equal((await catalog()).studio.revision,1);
+  });
   const setMode=async(mode,revision)=>post({action:"studio",studio:{...pub.studio,mode,revision}},teacher);
   const student=(n,i=0,rev=2)=>({action:"reserve",student:"测试学员"+n,mobile:"139"+String(n).padStart(8,"0"),key:key(),courseId:pub.courses[i].id,revision:1,studioRevision:rev,consent:true});
   assert.equal((await post(student(20,0,1))).status,409);
@@ -127,6 +187,7 @@ test("camp API on isolated temporary storage",async t=>{
   assert.equal((await post(dash,teacher)).status,403);
   await stop();await start();
   const saved=await catalog();
+  assert.equal(saved.faculty.length,1);assert.equal(saved.faculty[0].name,"戴老师");
   assert.equal(saved.studio.mode,"paused");assert.deepEqual(saved.courses.map(c=>c.taken),[12,0,1,1]);
   assert((await post({action:"lookup",proof})).body.paid);
   assert.equal((await post(dash,(await auth()).cookie)).body.bookings.length,15);

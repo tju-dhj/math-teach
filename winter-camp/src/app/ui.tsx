@@ -1,8 +1,8 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { ContactRound, X, CalendarPlus, Clock3, CalendarDays, MapPin, CircleDollarSign, UsersRound, BookOpenText, Check, Copy, LoaderCircle, AlertCircle, ChevronDown, Image as ImageIcon } from "lucide-react";
-import { art, campRate, PER_LESSON, twoHourLessons, wechatId, courseLabel, hasWinterDates, dateLabel, dateRange, hours, irregular, MAX_SEATS, posterURL, priceText, publicError } from "@/lib/winter";
+import { ContactRound, Atom, FlaskConical, X, CalendarPlus, Clock3, CalendarDays, MapPin, CircleDollarSign, UsersRound, BookOpenText, Check, Copy, LoaderCircle, AlertCircle, ChevronDown, Download, Image as ImageIcon } from "lucide-react";
+import { art, campRate, PER_LESSON, twoHourLessons, wechatId, courseLabel, hasWinterDates, dateLabel, dateRange, hours, irregular, MAX_SEATS, posterFull, posterURL, priceText, publicError } from "@/lib/winter";
 import type { Course, Studio } from "@/lib/winter";
 
 export async function api<T>(obj?:unknown,poster?:File):Promise<T> {
@@ -30,11 +30,45 @@ export async function api<T>(obj?:unknown,poster?:File):Promise<T> {
 }
 export function Brand() {
   return <a className="brand" href="/" aria-label="Mr Dai 数理化思维培养工作室首页">
-    <img src="/favicon.svg" alt="" width={44} height={44}/>
+    <img src="/studio/mark.webp" alt="" width={44} height={44}/>
     <span className="wordmark">Mr Dai</span><i aria-hidden="true"/><span className="brand-name">数理化思维培养工作室</span>
   </a>;
 }
-export function Artwork({course}:{course:Course}){return <span className={"art art-"+art(course)} aria-hidden="true"/>}
+export function Artwork({course}:{course:Course}){
+  const n=art(course);
+  return <span className={"art art-"+n} aria-hidden="true">
+    {n>3?(n===4?<Atom/>:<FlaskConical/>):<svg viewBox="0 0 100 96" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
+      <g className="ink-drawing">
+        {n===0?<g transform="rotate(-9 50 45)">
+          <path d="M16 23l1 48c0 13 44 14 44 0V22" fill="currentColor" fillOpacity=".09"/>
+          <ellipse cx="38.5" cy="23" rx="22.5" ry="8.5" fill="#fff" fillOpacity=".7"/>
+          <path d="M17 71c0-13 43-13 44 0" strokeDasharray="4 4"/>
+          <path d="M68 37L50 79c1 7 36 8 38-1z" fill="#fbd084" fillOpacity=".7"/>
+          <path d="M50 78Q69 69 88 78" strokeDasharray="3 4"/>
+        </g>:n===1?<g transform="rotate(8 48 42)">
+          <path d="M15 80L38 37L64 79Z" fill="currentColor" fillOpacity=".1"/>
+          <path d="M18 78L60 78L37 34Z" opacity=".4" strokeWidth="1"/>
+          <path d="M25 74L39 48L53 74Z" fill="white" fillOpacity=".88" strokeWidth="1.1"/>
+          <path d="M54 27L41 65L45 67L60 33M62 30L80 65L84 62L67 25M59 13l-1-6m5 6V6" fill="#fff"/>
+          <path d="M47 44Q59 51 73 43M43 67l-2 7M82 65l3 6"/>
+          <circle r="9.5" cx="61" cy="22" fill="#f7c96e"/><circle r="3" cx="61" cy="22" fill="#fff"/>
+        </g>:n===2?<g transform="rotate(6 52 42)">
+          <path d="M12 49h76l-5 -4m5 4l-6 4M46 87V10l-5 6m5 -6l5 6"/>
+          <path d="M52 12C54 34 62 40 85 43M10 55C30 57 38 63 40 87" strokeWidth="3.2"/>
+          <path d="M61 50V34H45M27 49v12h19" strokeDasharray="3 4" strokeWidth="1.5"/>
+          <circle cx="61" cy="34" r="4" fill="#ffc66b"/><circle cx="27" cy="61" r="4" fill="#ffc66b"/>
+        </g>:<g transform="rotate(-9 52 44)">
+          <path d="M24 24L63 23L79 40L41 43Z" fill="#ffda8b" fillOpacity=".65"/>
+          <path d="M24 24L41 43L42 79L25 60Z" fill="currentColor" fillOpacity=".16"/>
+          <path d="M41 43L79 40L80 76L42 79Z" fill="white" fillOpacity=".65"/>
+          <path d="M63 23L63 58L25 60M63 58L80 76" strokeDasharray="4 4" strokeWidth="1.5"/>
+          <path d="M83 49C120 43 50 91 12 81Q1 78 20 63" strokeWidth="1.8"/>
+        </g>}
+      </g>
+      <path d="M13 34l2-6 2 6 6 2-6 2-2 6-2-6-6-2zM82 16v10m-5-5h10" stroke="#dd9d44" strokeWidth="1.7"/>
+    </svg>}
+  </span>
+}
 export function Busy({busy,text,children}:{busy:boolean;text?:string;children:ReactNode}) {
   return busy?<><LoaderCircle size={18} className="spin"/>{text||"处理中…"}</>:children;
 }
@@ -125,7 +159,7 @@ export function Syllabus({course:c}:{course:Course}) {
     <p className="readable">{c.intro||(c.poster?"请展开下方海报查看课程安排。":c.lessons.length?"逐讲安排见下方课表。":"课程大纲待公布。")}</p>
     {c.poster && <>
       <button type="button" className="poster-handle" aria-expanded={poster} onClick={()=>show(!poster)}><ImageIcon size={18}/>{poster?"收起":"查看"}{c.grade}课程海报<ChevronDown className={poster?"flipped":""} size={17}/></button>
-      {poster&&<div className="poster"><a target="_blank" rel="noreferrer" href={posterURL(c.poster)}><img decoding="async" src={posterURL(c.poster)} alt={c.name+"课程介绍海报"}/><span>点开原图放大查看</span></a></div>}</>}
+      {poster&&<div className="poster"><a target="_blank" rel="noreferrer" href={posterFull(c.poster)}><img decoding="async" src={posterURL(c.poster)} alt={c.name+"课程介绍海报"}/><span>打开原图，长按保存</span></a><a className="ghost download-grade" href={posterFull(c.poster)+"?download=1"} download><Download size={16}/>下载{c.grade}海报</a></div>}</>}
     {c.lessons.length>0&&<>
       <div className="program-head"><h3><CalendarDays size={20}/>课程安排</h3>
         {c.visible&&c.lessons.every(l=>l.date)&&<a className="link" download href={"/api/calendar?course="+encodeURIComponent(c.id)+"&v="+c.revision} aria-label={"下载"+c.name+"的日历文件（ICS）"}><CalendarPlus size={17}/>下载日历</a>}

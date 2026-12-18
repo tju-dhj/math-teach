@@ -154,3 +154,21 @@ progress::-moz-progress-bar{background:var(--blue);border-radius:9px}
 .teacher-form label{font-weight:600;display:block}
 .teacher-form input{display:block;width:100%;border:1px solid #cbd9ec;border-radius:11px;padding:12px 14px;min-height:48px;background:#f9fbfe;margin:9px 0 12px;font-weight:400}
 .teacher-form .primary{width:100%;margin:16px 0}
+.admin-profiles{display:grid;gap:16px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.admin-profiles article{padding:22px;background:#fff;border-radius:16px;border:1px solid var(--line);min-width:0}
+.admin-profile-top,.admin-profile-bottom{display:flex;align-items:center;gap:14px}
+.admin-profile-top h2{font-size:1.16rem}
+.admin-profile-top p{font-size:.95rem;color:var(--copy);overflow-wrap:anywhere}
+.admin-photo{width:72px;height:72px;display:grid;place-items:center;border-radius:50%;background:#e9f4fa;flex:none;color:#65829b;overflow:hidden}
+.admin-photo img{width:100%;height:100%;object-fit:cover;object-position:center 19%}
+.admin-profile-bottom{border-top:1px solid var(--line);justify-content:space-between;margin-top:18px;padding-top:15px}
+.admin-profile-bottom .ghost{min-height:40px;font-size:.9rem}
+.admin-profiles .smallprint{grid-column:1/-1}
+#profile-edit .image-field{margin-bottom:16px}
+#profile-edit .muted{font-size:.86rem}
+#profile-edit .image-picker{display:inline-block}
+#profile-edit .admin-photo img{max-width:none}
+#profile-edit>label{margin-top:14px}
+@media(max-width:940px){.admin-profiles{grid-template-columns:1fr 1fr}}
+@media(max-width:690px){.admin-profiles{grid-template-columns:1fr}.admin-bar .segmented{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}.admin-bar .segmented button{padding-inline:3px;gap:4px;font-size:.86rem}.admin-bar{justify-content:flex-end}.admin-profile-top h2{font-size:1.08rem}}
+@media(max-width:385px){.admin-bar .segmented svg{display:none}}

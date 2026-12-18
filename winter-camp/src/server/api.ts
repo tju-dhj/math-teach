@@ -33,17 +33,17 @@ export async function action(request:Request) {
     let payload:string;
     let poster:File|undefined;
     if(multipart){
-      if(!origin || !(await teacher()).allowed)return json({error:"仅工作室管理员可以上传海报。"},403);
+      if(!origin || !(await teacher()).allowed)return json({error:"仅工作室管理员可以上传图片。"},403);
       const form=await request.formData();
       const upload=form.get("poster");
       const body=form.get("payload");
-      if(!upload||typeof upload==="string"||typeof body!=="string")return json({error:"请选择课程海报。"},400);
+      if(!upload||typeof upload==="string"||typeof body!=="string")return json({error:"请选择要上传的图片。"},400);
       payload=body;poster=upload;
     }else payload=await request.text();
     if(payload.length>65000)return json({error:"提交信息过长。"},413);
     const data=JSON.parse(payload);
     if(!data || typeof data!=="object" || Array.isArray(data))return json({error:"请检查提交信息。"},400);
-    if(multipart && data.action!=="course") return json({error:"只支持上传课程海报。"},400);
+    if(multipart && data.action!=="course" && data.action!=="instructor") return json({error:"只支持课程海报或教师头像。"},400);
     return json(await handle(request,data,poster));
   } catch(e){return failure(e)}
 }

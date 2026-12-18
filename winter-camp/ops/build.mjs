@@ -7,7 +7,7 @@ const dest=resolve("release/public");
 await mkdir(dest,{recursive:true});
 await cp("public",dest,{recursive:true});
 const common={minify:true,logLevel:"warning",bundle:true,jsx:"automatic",define:{"process.env.NODE_ENV":'"production"'}};
-await build({...common,entryPoints:["src/main.tsx","src/admin.tsx"],outdir:dest,platform:"browser",target:"es2020",external:["/*.webp","/*.svg"],format:"iife"});
+await build({...common,entryPoints:["src/main.tsx","src/admin.tsx"],outdir:dest,platform:"browser",target:"es2020",external:["/*.webp","/*.svg","/*.woff2"],format:"iife"});
 const hash=createHash("sha256");
 for(const name of ["admin.js","admin.css","main.js","main.css"]) {
   const path=resolve(dest,name);

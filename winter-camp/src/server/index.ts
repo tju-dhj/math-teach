@@ -1,10 +1,12 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { readFileSync } from "node:fs";
+import { createReadStream, readFileSync, statSync } from "node:fs";
+import { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { calendar } from "./calendar";
 import { action, getCatalog } from "./api";
-import { readPoster } from "./core";
+import { readPoster, readPortrait } from "./core";
 import { render } from "./page";
 import { authContext, ready, shutdown } from "./storage";
 import { authenticated, failure, session, tooMany } from "./session";
@@ -17,7 +19,12 @@ const version=readFileSync(join(__dirname,"version"),"utf8").trim();
 const assets=new Map<string,string>([
   ["/main.js","text/javascript; charset=utf-8"],["/admin.js","text/javascript; charset=utf-8"],
   ["/main.css","text/css; charset=utf-8"],["/admin.css","text/css; charset=utf-8"],["/favicon.svg","image/svg+xml"],
-  ...["winter","math","science","gift","courses/grade-6","courses/grade-7","courses/grade-8"].map(n=>["/"+n+".webp","image/webp"] as [string,string])
+  ["/studio/brush.woff2","font/woff2"],["/studio/OFL.txt","text/plain; charset=utf-8"],
+  ["/studio/mr-dai.pdf","application/pdf"],
+  ...[6,7,8].map(n=>["/courses/grade-"+n+".png","image/png"] as [string,string]),
+  ...["studio/skyline","studio/skyline-mobile","studio/dai","studio/mark","studio/profile",
+     "courses/grade-6-preview","courses/grade-7-preview","courses/grade-8-preview",
+     "winter","math","science","gift","courses/grade-6","courses/grade-7","courses/grade-8"].map(n=>["/"+n+".webp","image/webp"] as [string,string])
 ]);
 const sharedHeaders:Record<string,string>={
   "Content-Security-Policy":"default-src 'self'; connect-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; frame-ancestors 'none'; form-action 'self'; base-uri 'none'; object-src 'none'",
@@ -41,12 +48,32 @@ async function route(req:IncomingMessage){
       }
       if(path==="/api/winter")return getCatalog();
       if(path==="/api/calendar")return calendar(new Request(url));
-      if(path.startsWith("/api/poster/"))return readPoster(path.slice(12));
+      if(path.startsWith("/api/portrait/"))return readPortrait(path.slice("/api/portrait/".length));
+      if(path.startsWith("/api/poster/")){
+        const image=await readPoster(path.slice(12));
+        if(image.ok&&url.searchParams.has("download")){
+          const ext=image.headers.get("Content-Type")?.split("/")[1]||"png";
+          image.headers.set("Content-Disposition",'attachment; filename="MrDai-poster.'+ext+'"');
+        }
+        return image;
+      }
       const mime=assets.get(path);
       if(mime){
         const compress=/\.(js|css)$/.test(path);
         const encoding=compress?(/\bbr\b/.test(enc(req))?"br":/\bgzip\b/.test(enc(req))?"gzip":""):"";
-        const file=readFileSync(join(__dirname,"public",path)+(encoding==="br"?".br":encoding?".gz":""));
+        const filename=join(__dirname,"public",path)+(encoding==="br"?".br":encoding?".gz":"");
+        if(mime==="image/png"||mime==="application/pdf"){
+          const grade=path.match(/grade-([678])\.png$/)?.[1];
+          const title=grade?"2027寒假数学思维冬令营-"+({"6":"六","7":"七","8":"八"}[grade])+"年级.png":"戴老师教学简历-卡通版.pdf";
+          const safe=grade?"MrDai-2027-grade-"+grade+".png":"MrDai-Profile.pdf";
+          const disposition=url.searchParams.has("download")?"attachment":"inline";
+          const size=statSync(filename).size;
+          return new Response(req.method==="HEAD"?null:Readable.toWeb(createReadStream(filename)) as ReadableStream<Uint8Array>,{headers:{
+            "Content-Type":mime,"Cache-Control":"public, max-age=3600","Content-Length":String(size),
+            "Content-Disposition":disposition+'; filename="'+safe+'"; filename*=UTF-8\'\''+encodeURIComponent(title)
+          }});
+        }
+        const file=readFileSync(filename);
         const cache=compress?(url.searchParams.get("v")===version?"public, max-age=31536000, immutable":"no-cache"):"public, max-age=86400";
         const headers:Record<string,string>={"Content-Type":mime,"Cache-Control":cache,"Vary":"Accept-Encoding"};
         if(encoding)headers["Content-Encoding"]=encoding;
@@ -88,10 +115,17 @@ async function route(req:IncomingMessage){
   });
 }
 async function send(req:IncomingMessage,res:ServerResponse,response:Response){
-  let data:Uint8Array=new Uint8Array(await response.arrayBuffer());
+  const stream=response.headers.has("content-disposition")&&response.headers.has("content-length");
   const headers={...sharedHeaders,...Object.fromEntries(response.headers)};
   // Response headers override the no-store default only for public, immutable assets.
   for(const [k,v] of Object.entries(headers))res.setHeader(k,v);
+  if(stream){
+    res.statusCode=response.status;
+    if(req.method==="HEAD"||!response.body){res.end();return;}
+    await pipeline(Readable.fromWeb(response.body as import("node:stream/web").ReadableStream<Uint8Array>),res);
+    return;
+  }
+  let data:Uint8Array=new Uint8Array(await response.arrayBuffer());
   if(!response.headers.has("content-encoding")&&data.length>1000&&
      /^(text\/html|application\/json)/.test(response.headers.get("content-type")||"")&&/\bgzip\b/.test(enc(req))){
     data=gzipSync(data);res.setHeader("Content-Encoding","gzip");res.setHeader("Vary","Accept-Encoding");

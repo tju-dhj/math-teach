@@ -1,0 +1,329 @@
+/* The poster series uses ink on warm paper with an indigo and amber accent. */
+@font-face{font-family:CampBrush;font-weight:400;src:url("/studio/brush.woff2") format("woff2");font-display:swap}
+:root{--ink:#123657;--blue:#164e7c;--blue-deep:#10395d;--copy:#304f6c;--sub:#536d83;--line:#dbe5ef;--gold:#ad5217;--brush:CampBrush,"STKaiti","KaiTi",cursive;--shadow:0 7px 17px #153b5d08}
+body{background:#fafbf9}
+.topbar{background:#fffefa;box-shadow:0 1px 0 #24436911}
+.wrap{width:min(92%,1240px)}
+.header-row{height:76px;gap:clamp(20px,3vw,46px)}
+.brand img{width:46px;border-color:#ddd9cc}
+.wordmark{font-family:Georgia,serif;font-weight:700;font-style:italic;color:#123b61;letter-spacing:-1px}
+.brand-name{font-size:1rem}
+.header-row nav{gap:clamp(19px,2.35vw,38px);font-size:.98rem}
+.header-row nav a.on:after{background:#e9a242;height:4px;transform:rotate(-2deg);border-radius:60% 15% 60% 30%;bottom:14px}
+.header-row nav a.on,.header-row nav a:hover{color:var(--blue-deep)}
+.my-btn{border-color:#c8d8e5;border-radius:26px;color:#15486f;background:#f3f7fa;font-size:.94rem}
+.primary,.ghost{border-radius:10px}
+.primary{box-shadow:none}
+.primary:hover:not(:disabled){box-shadow:0 3px 9px #1439591b}
+.cover{margin-top:18px;border-radius:22px;background:#fbedd5;overflow:hidden;box-shadow:0 6px 22px #26476809}
+.landscape{position:relative;aspect-ratio:2098/749;isolation:isolate;overflow:hidden;container-type:inline-size}
+.landscape-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1}
+.cover-text{position:absolute;left:5%;width:48.5%;top:43%;transform:translateY(-50%);text-align:center;color:#113858}
+.location,.cover-actions,.cover-link,.early-strip,.disciplines,.disciplines button,.choose-line,.bio-actions,.profile-name,.faculty-tabs,.faculty-tabs button,.poster-label,.poster-tools,.showcase-title,.pending>div,.poster-cover span{display:flex;align-items:center}
+.location{font-size:clamp(.9rem,1.4vw,1.2rem);letter-spacing:.14em;font-weight:700;gap:12px;justify-content:center;line-height:1.4}
+.location svg{color:#af681d;width:1.03em}
+.cover h1{font:400 min(4.78vw,64px)/1.35 var(--brush);font-size:5.18cqw;letter-spacing:-.015em;white-space:nowrap;margin:.16em 0 .13em;color:#0c355e}
+.cover h1 span{position:relative;color:#ac4c0b}
+.cover h1 span:after{position:absolute;content:"";bottom:.04em;left:2%;width:97%;height:.21em;transform:rotate(-2.5deg);background:#ffcf60b0;clip-path:polygon(3% 27%,6% 18%,4% 11%,46% 0,95% 12%,92% 24%,99% 27%,96% 46%,100% 64%,79% 74%,89% 84%,27% 96%,0 79%,3% 62%,0 49%);z-index:-1}
+.cover-text p{font-weight:600;font-size:clamp(.89rem,1.3vw,1.11rem);color:#3d5060;letter-spacing:.06em;white-space:pre-wrap}
+.cover-actions{justify-content:center;gap:1.2em;font-size:clamp(.88rem,1.24vw,1.04rem);margin-top:1.3em}
+.cover-actions a{font-weight:650;font-size:inherit;gap:9px;justify-content:center;padding:.67em 1.35em;min-height:0;line-height:1.4;border-radius:24px}
+.cover-actions .primary{background:#133e65;box-shadow:0 4px 10px #2b425024;border-color:#103a60}
+.cover-actions .primary:hover{background:#245987}
+.cover-link{color:#133e65;border:1px solid #98a5a7;background:#fff9eba8}
+.cover-link:hover{background:#fffdf8}
+.early-strip{width:100%;justify-content:center;gap:13px;min-height:56px;background:#143b60;color:#fffaf0;text-align:left;line-height:1.5;font-size:1rem;padding:11px 20px}
+.early-strip b,.early-strip svg,.early-strip strong{color:#ffda91}
+.early-strip b{font-size:1.1rem;letter-spacing:.06em;padding-inline-end:19px;border-right:1px solid #f6d8a453;margin-right:4px}
+.early-strip strong{font-size:1.07em}
+.early-strip:hover{background:#1c496e}
+.classes{padding-top:22px;min-height:0}
+.choose-line{border-bottom:1px solid #d5e1ea;justify-content:space-between;gap:10px}
+.disciplines{gap:32px}
+.disciplines button{font-size:1.18rem;color:#516980;gap:9px;padding:10px 6px 14px;position:relative}
+.disciplines b{letter-spacing:.07em}
+.disciplines small{font-size:.73rem;background:#e9eef1;color:#53667a;padding:1px 6px;border-radius:5px}
+.disciplines button[aria-pressed=true]{color:var(--blue)}
+.disciplines button[aria-pressed=true]:after{content:"";position:absolute;background:#1f5881;bottom:-1px;left:0;right:0;height:3px;border-radius:3px 3px 0 0}
+.disciplines button:hover,.faculty-tabs button:hover{color:var(--blue-deep)}
+.choose-line .sample-flag{font-size:.93rem}
+.live-now{color:#156858}
+.section-head{margin:18px 0;gap:12px}
+.section-head .filters{margin:0;min-width:0}
+.filters h2{font-size:1.14rem}
+.tabs button{background:#ebeff2;color:#37546f}
+.tabs button[aria-pressed=true]{background:#1c4c74}
+.segmented{background:#e9eef3}
+.day-picker{margin:0 0 18px}
+.tt-row,.guide-rows{background:#fff}
+.tt-head{background:#eaf3f9}
+.course{border-color:#dce4e8}
+.course-top,.strip{background:linear-gradient(104deg,var(--pale),var(--pastel))}
+.course-top:after,.strip:after{background-image:linear-gradient(90deg,#ffffff80 1px,transparent 1px),linear-gradient(0deg,#ffffff80 1px,transparent 1px);background-size:17px 17px;mask-image:linear-gradient(105deg,transparent 6%,#000)}
+.course-top .art{inset:50% 4% auto auto;translate:0 -50%;width:32%}
+.course-top h3{letter-spacing:.005em}
+.tone-0{--pastel:#cfe8ec;--pale:#edf7f6;--accent:#146774}
+.tone-1{--pastel:#d6e5f5;--pale:#eef5fc;--accent:#24588a}
+.tone-2{--pastel:#dfdff4;--pale:#f3f2fc;--accent:#56558e}
+.tone-3{--pastel:#ffe4b7;--pale:#fff5e4;--accent:#965116}
+.tone-4{--pastel:#d8ebfe;--pale:#f0f8ff;--accent:#275589}
+.tone-5{--pastel:#cef2e6;--pale:#eef9f7;--accent:#1f7069}
+.seats b{color:#107060}
+.seats.few b,.seats.full{color:#aa4b17}
+.fee{color:#17446b}
+.pending,.await-teacher{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;padding:38px 18px;color:var(--copy)}
+.pending{margin-top:20px;background:#ebf3fb;border:1px solid #dce7ef;border-radius:18px}
+.pending h3,.await-teacher h3{font-size:1.25rem;color:var(--ink)}
+.pending>div{justify-content:center;flex-wrap:wrap;gap:14px}
+.pending>.teacher-contact{margin-top:6px}
+.pending>svg,.await-teacher>svg{color:#46759a}
+.showcase,.guide{margin-top:48px}
+.showcase-title,.guide .heading{gap:16px;margin-bottom:18px}
+.showcase-title h2,.guide .heading h2{font:400 2.15rem/1.3 var(--brush);color:var(--blue-deep);position:relative;isolation:isolate;letter-spacing:.015em}
+.showcase-title h2:after,.guide .heading h2:after{content:"";height:.25em;position:absolute;bottom:.03em;left:0;right:0;background:#ffdf9b;transform:rotate(-1.8deg);z-index:-1;border-radius:55% 30%}
+.showcase-title>span{font-size:.94rem;color:var(--sub)}
+.gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,2vw,26px)}
+.poster-card,.teachers{background:white;border:1px solid var(--line);overflow:hidden;box-shadow:var(--shadow);border-radius:17px}
+.poster-card{min-width:0;display:flex;flex-direction:column;justify-content:space-between}
+.poster-cover{position:relative;display:block;width:100%;overflow:hidden;background:#f5f8fb}
+.poster-cover:focus-visible{outline-offset:-4px}
+.poster-cover img{width:100%;height:auto;display:block;cursor:zoom-in}
+.poster-cover span{position:absolute;right:12px;top:12px;padding:8px;color:white;background:#163552df;border:1px solid #fff7;border-radius:50%;opacity:0;transition:opacity .2s}
+.poster-cover:is(:hover,:focus-visible) span{opacity:1}
+.poster-options{display:flex;align-items:center;gap:8px}
+.poster-label .focus-topics{display:none}
+.bio-actions button{font-size:.93rem}
+.poster-cover:hover span{background:#0c304f}
+.poster-label{justify-content:space-between;padding:14px 17px;gap:10px}
+.poster-label h3{font-size:1.1rem;overflow-wrap:anywhere}
+.poster-label p{color:var(--sub);font-size:.86rem;margin-top:2px}
+.poster-label .ghost{padding:9px 12px;font-size:.91rem;min-height:40px;flex:none}
+.poster-tools{width:100%;gap:10px}
+.poster-tools>*{flex:1;padding-inline:5px;white-space:nowrap}
+.poster-canvas img{width:100%;background:#eff3f5;max-width:none;height:auto}
+.poster-canvas.zoomed img{width:190%}
+.poster .download-grade{display:flex;gap:8px;width:100%;margin:9px auto 0}
+.faculty-tabs{background:#f1f5f8;border-bottom:1px solid var(--line)}
+.faculty-tabs button{gap:8px;justify-content:center;flex:1;min-width:0;padding:14px;color:#546b83;font-weight:600;border-bottom:3px solid transparent}
+.faculty-tabs button span{font-size:.88rem;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.faculty-tabs button[aria-pressed=true]{color:var(--blue-deep);border-color:#d59644;background:#fff9e8}
+.teacher-bio{display:grid;grid-template-columns:minmax(170px,23%) minmax(0,1fr);gap:clamp(23px,3vw,45px);padding:clamp(25px,3vw,40px);align-items:center;background:linear-gradient(110deg,#fffbf2,#fff 53%)}
+.portrait{border-radius:55% 55% 15px 15px;box-shadow:0 0 0 5px white,0 4px 18px #42495126;background:#edf5fa;overflow:hidden;aspect-ratio:5/6.3;display:grid;place-items:center;color:#66809e}
+.portrait img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 18%}
+.profile{min-width:0;overflow-wrap:anywhere}
+.profile-name{gap:16px;flex-wrap:wrap}
+.profile-name h3{font:400 2.6rem/1.3 var(--brush)}
+.profile-name span{font-weight:650;color:#854815;letter-spacing:.03em;font-size:.93rem}
+.credentials{font-size:1.02rem;font-weight:600;color:var(--blue);margin:6px 0 14px}
+.profile-copy{font-size:.99rem;line-height:1.88;color:var(--copy);margin-top:9px}
+.bio-actions{flex-wrap:wrap;gap:13px;margin-top:22px}
+.bio-actions .link{margin-left:6px}
+.bio-actions a{font-size:.93rem}
+.guide .fee-info{background:#eff5fa}
+.guide-rows{margin-top:15px}
+.page-end{color:#425c74}
+@media(max-width:1100px){
+  .header-row nav,.disciplines{gap:20px}
+  .brand-name{font-size:.93rem}
+  .brand i{margin:0 2px}
+  .header-row{gap:18px}
+  .my-btn{padding:9px 14px}
+  .header-row nav{font-size:.93rem}
+  .cover-actions{margin-top:.9em}
+  .poster-label{padding:13px}
+  .profile-copy{font-size:.95rem;line-height:1.78}
+  .portrait{align-self:start}
+  .course-top h3{font-size:1.09rem}
+}
+@media(max-width:1000px){
+  .header-row{height:67px}
+  .header-row nav a:nth-child(2){display:grid}
+  .header-row nav{gap:16px}
+  .brand img{width:40px}
+  .brand{display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto;column-gap:8px;row-gap:2px}
+  .brand i{display:none}
+  .brand img{grid-row:1/3}
+  .wordmark{font-size:1.38rem;line-height:1.01}
+  .brand-name{font-size:.78rem;line-height:1.26}
+  .cover-actions{font-size:.88rem;gap:.7em}
+  .cover-actions a{padding:.54em 1em}
+  .course-top h3{font-size:1.25rem}
+  .course-top .art{width:86px}
+  .poster-label{flex-wrap:wrap}
+  .poster-label .ghost{padding:7px 10px;font-size:.88rem;min-height:37px}
+  .poster-label h3{font-size:1.01rem}
+  .poster-label p{font-size:.8rem}.poster-options{width:100%}.poster-options .ghost{flex:1}
+  .teacher-bio{grid-template-columns:165px 1fr}
+  .early-strip{min-height:48px;font-size:.92rem}
+  .profile-name h3{font-size:2.1rem}
+}
+@media(max-width:810px){
+  .header-row{justify-content:space-between}
+  .topbar .header-row nav{display:flex;gap:13px;font-size:.9rem}
+  .header-row{gap:10px}
+  .my-btn{gap:5px;font-size:.86rem;padding:9px 13px}
+  .landscape{aspect-ratio:2.58}
+  .landscape-art{object-position:65% center}
+  .cover-text{left:3%}
+  .cover-text p,.location{font-size:.85rem}
+  .cover-actions{gap:10px;margin-top:12px;font-size:.85rem}
+  .cover-actions a{padding:.5em 1em}
+  .disciplines{gap:14px}
+  .disciplines button{font-size:1.06rem;gap:6px}
+  .sample-flag{font-size:.87rem}
+  .early-strip{gap:9px;padding:11px 15px}
+  .early-strip b{font-size:1rem}
+  .teacher-bio{display:block}
+  .portrait{width:130px;float:left;margin:10px 27px 20px 0}
+  .faculty-tabs button{font-size:.97rem}
+  .bio-actions{clear:both}
+  .profile-name h3{font-size:2rem}
+  .profile-name{gap:10px}
+}
+@media(max-width:725px){
+  html{scroll-padding-top:107px}
+  .topbar .header-row{flex-wrap:wrap;height:auto;gap:0;justify-content:space-between;padding-top:10px}
+  .topbar .header-row nav{order:3;display:flex;width:100%;margin-top:4px;justify-content:space-around;height:42px;gap:1px}
+  .header-row nav a{padding-inline:4px;font-size:.9rem}
+  .header-row nav a.on:after{bottom:0;left:12%;right:12%;height:3px}
+  .my-btn{min-height:38px}
+  .choose-line{gap:6px}
+  .disciplines{gap:9px}
+  .disciplines button{padding:10px 4px 12px}
+  .disciplines svg{width:18px}
+  .disciplines small{font-size:.7rem}
+  .choose-line .sample-flag{font-size:.8rem}
+  .showcase,.guide{margin-top:34px}
+  .showcase-title h2,.guide .heading h2{font-size:1.84rem}
+  .showcase-title>span{font-size:.85rem}
+  .showcase-title,.guide .heading{margin-bottom:14px}
+  .early-strip b{font-size:.88rem;padding-inline-end:9px}
+  .early-strip{font-size:.85rem;gap:7px}
+}
+@media(max-width:690px){
+  .cover{margin-top:0;border-radius:0;width:100%}
+  .landscape{aspect-ratio:1.63}
+  .landscape-art{object-position:center 68%}
+  .cover-text{width:61.5%;left:4%;top:43%}
+  .cover h1{font-size:9vw;font-size:9cqw;line-height:1.09;margin:.28em 0}
+  .cover h1 span{display:block;width:fit-content;margin:.05em auto 0;font-size:1.08em;letter-spacing:.02em}
+  .location{font-size:clamp(.79rem,3.4vw,1rem);gap:7px;letter-spacing:.06em}
+  .cover-text p{font-size:clamp(.75rem,3vw,.94rem);letter-spacing:0}
+  .cover-actions{gap:8px;font-size:clamp(.8rem,3.1vw,.95rem);margin-top:2.8vw}
+  .cover-actions a{gap:5px;padding:.57em .94em;line-height:1.3}
+  .cover-actions svg{width:15px;height:15px}
+  .early-strip{min-height:50px;gap:8px;padding:11px 15px;flex-wrap:wrap}
+  .early-strip b{padding-inline-end:7px;margin:0}
+  .early-strip strong{font-size:.96rem}
+  .section-head{margin:15px 0}
+  .section-head .filters{flex:1}
+  .gallery{grid-template-columns:1fr;gap:12px}
+  .poster-card{flex-direction:row;gap:18px;justify-content:flex-start;align-items:center;padding:12px}
+  .poster-cover{width:108px;flex:none;border:1px solid var(--line);border-radius:9px;box-shadow:0 3px 10px #163a5110}
+  .poster-cover img{width:100%}
+  .poster-cover span{font-size:.73rem;justify-content:center;right:0;bottom:0;left:0;top:auto;border-radius:0;padding:5px 0;border:none;background:#0d3053df}
+  .poster-cover span svg{width:15px}
+  .poster-label{display:block;padding:0;min-width:0}
+  .poster-label .focus-topics{display:block;color:#36546e}
+  .poster-cover span{display:none}
+  .poster-options{width:fit-content}
+  .poster-options .ghost{flex:none}
+  .poster-options .ghost:first-child{color:white;background:var(--blue);border-color:var(--blue)}
+  .bio-actions button{font-size:.9rem}
+  .poster-label h3{font-size:1.19rem}
+  .poster-label p{font-size:.91rem;margin-top:7px}
+  .poster-label .ghost{margin-top:18px;width:fit-content;font-size:.92rem;min-height:40px;padding-inline:15px}
+  .teacher-bio{padding:22px}
+  .portrait{width:90px;margin:4px 18px 18px 0;aspect-ratio:.82}
+  .profile-name{display:block}
+  .profile-name span{font-size:.86rem}
+  .credentials{font-size:.91rem;line-height:1.65;min-height:53px}
+  .profile-copy{clear:both}
+  .faculty-tabs button{display:grid;justify-items:center;grid-template-columns:repeat(2,max-content);padding:9px 8px;gap:1px 5px;justify-content:center;white-space:nowrap}
+  .faculty-tabs button span{grid-column:1/-1;font-size:.8rem;max-width:95px}
+  .bio-actions{gap:10px}
+  .bio-actions a{font-size:.9rem}
+  .bio-actions .link{margin-left:0}
+  .poster-tools{gap:7px}
+  .poster-tools>*{gap:4px;font-size:.9rem;padding-inline:2px}
+}
+@media(max-width:570px){
+  .wrap:not(.cover){width:calc(100% - 32px)}
+  .landscape{aspect-ratio:1.445}
+  .cover-text{width:62%;left:4%;top:44%}
+  .cover-text p{font-size:clamp(.72rem,3.33vw,.94rem);font-weight:550;letter-spacing:0}
+  .cover-actions{margin-top:2.3vw;gap:7px}
+  .cover-actions a{padding:.61em .97em}
+  .early-strip{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;justify-content:start;gap:2px 8px;min-height:61px;padding:9px 5%}
+  .early-strip svg,.early-strip b{grid-row:1/3}
+  .early-strip b{font-size:.97rem;padding-inline-end:13px}
+  .early-strip span,.early-strip strong{grid-column:3;font-size:.785rem;line-height:1.45;margin-left:5px}
+  .early-strip strong{font-size:.95rem;letter-spacing:.015em}
+  .early-strip svg:last-child{grid-column:4}
+  .classes{padding-top:10px}
+  .choose-line{flex-wrap:wrap;position:relative}
+  .disciplines{width:100%;gap:0;justify-content:space-between}
+  .disciplines button{padding:11px 4px 12px;justify-content:center;gap:5px;font-size:1.02rem}
+  .disciplines small{font-size:.68rem;padding:1px 4px}
+  .choose-line .sample-flag{display:none}
+  .choose-line .sample-flag:not(.live-now){display:inline-flex;margin-bottom:8px}
+  .section-head{align-items:center;gap:8px;margin:12px 0}
+  .section-head .tabs{gap:5px}
+  .section-head .tabs button{padding:6px 10px;font-size:.855rem}
+  .section-head .segmented{gap:0;padding:2px}
+  .section-head .segmented button{padding:7px 9px;font-size:.82rem}
+  .section-head .segmented button svg{display:none}
+  .course-top{min-height:89px;padding:14px 18px}
+  .course-top .art{width:78px;right:6%}
+  .course-top h3{font-size:1.24rem}
+  .teacher-bio{padding:18px}
+  .faculty-tabs button{padding:10px 3px;grid-template-columns:repeat(2,max-content);max-width:33.33%}
+  .pending{padding:24px 15px}
+  .pending>p{font-size:.93rem}
+  .bio-actions .link{width:100%;justify-content:flex-start;margin-top:7px}
+  .bio-actions .primary,.bio-actions .ghost{flex:1;gap:5px;padding-inline:5px;white-space:nowrap}
+  .showcase-title,.guide .heading{gap:10px}
+  .profile-name h3{font-size:1.98rem}
+  .profile-copy{font-size:.94rem;line-height:1.82}
+  .poster-tools>*:last-child{flex:1.32}
+}
+@media(max-width:410px){
+  .section-head .tabs button{padding-inline:7px;font-size:.82rem}
+  .section-head .segmented button{padding:7px}
+  .section-head .tabs{gap:4px}
+  .disciplines button{gap:4px;font-size:.99rem}
+  .cover-actions a{padding-inline:.82em}
+  .cover-actions{font-size:.785rem}
+  .poster-card{gap:16px}
+  .poster-cover{width:95px}
+  .early-strip{padding-inline:4%}
+  .teacher-bio{padding:16px}
+  .portrait{width:80px}
+}
+@media(max-width:367px){
+  .wrap:not(.cover){width:calc(100% - 24px)}
+  .cover-text{width:63%;left:3.6%}
+  .cover-actions{font-size:.755rem}
+  .cover-link svg,.early-strip svg:first-child{display:none}
+  .early-strip{grid-template-columns:auto minmax(0,1fr) auto;gap:1px 4px}
+  .early-strip span,.early-strip strong{grid-column:2}.early-strip svg:last-child{grid-column:3}
+  .early-strip span{font-size:.74rem}
+  .early-strip b{font-size:.89rem;padding-inline-end:9px}
+  .early-strip strong{font-size:.89rem}
+  .disciplines button{padding-inline:2px;font-size:.94rem}
+  .section-head .tabs button{padding-inline:5px;font-size:.78rem}
+  .section-head .segmented button{font-size:.78rem;padding-inline:5px}
+  .bio-actions a,.bio-actions button{font-size:.83rem}
+  .poster-cover{width:85px}
+  .poster-label h3{font-size:1.08rem}
+  .gallery .poster-label p{font-size:.8rem}
+  .showcase-title h2{font-size:1.69rem}
+  .header-row nav a{font-size:.85rem}
+}
+@media(min-width:1001px) and (max-width:1199px){.poster-label{flex-wrap:wrap}.poster-options{width:100%}.poster-options .ghost{flex:1}}
+@media(max-width:570px){.location svg:first-child{visibility:hidden}.cover-text .location{padding-top:.6vw}.poster-options .ghost{padding-inline:13px}.poster-label p,.poster-label .focus-topics{font-size:.86rem}}
+@media(max-width:367px){.poster-options .ghost{font-size:.85rem;padding-inline:10px;margin-top:12px}.poster-options{gap:6px}.poster-label .focus-topics{line-height:1.45}.cover-text .location{padding-top:1vw;padding-left:5%}.course-body:has(.fee) .date{font-size:.81rem}}
+.sr-title{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.small-cap{display:none}
+@media(max-width:570px){.small-cap{display:inline}}
+@media(max-width:367px){.subject-label{font-size:.82rem}}

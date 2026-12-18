@@ -15,7 +15,7 @@ export type Course = {
   visible: boolean; revision: number; taken: number; poster: string | null;
 };
 export type Studio = { mode: Mode; payment: string; contact: string; revision: number };
-export type Catalog = { studio: Studio; courses: Course[]; now: number };
+export type Catalog = { studio: Studio; courses: Course[]; faculty: import("./faculty").Instructor[]; now: number };
 export type Booking = {
   code: string; student: string; mobile: string; courseId: string; fee: number | null;
   created: number; cancelled: number | null; paid: number | null; revision: number;
@@ -107,6 +107,8 @@ export const samples: Course[] = [
 ];
 export const MAX_POSTER_BYTES = 8*1024*1024;
 export function posterURL(id:string) { return isBundledPoster(id) ? "/courses/"+id+".webp?v=winter2027" : "/api/poster/"+encodeURIComponent(id); }
+export function posterFull(id:string){return isBundledPoster(id)?"/courses/"+id+".png":posterURL(id)}
+export function posterPreview(id:string){return isBundledPoster(id)?"/courses/"+id+"-preview.webp":posterURL(id)}
 export function eligible(b: Pick<Booking,"created"|"paid"|"cancelled">) {
   return b.cancelled === null && b.paid !== null && b.created < GIFT_END && b.paid < GIFT_END;
 }

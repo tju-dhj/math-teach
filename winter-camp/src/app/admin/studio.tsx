@@ -5,6 +5,9 @@ import type { Booking, Course, Dashboard, Mode, Studio } from "@/lib/winter";
 import { art, cnInput, dateRange, eligible, emptyCourse, formatCode, hours, MAX_SEATS, OFFER_DATE, priceText, publicError, stamp, statusLabel } from "@/lib/winter";
 import { api, Artwork, Busy, CopyText, Drop, Notice, Sheet } from "../ui";
 import EditCourse from "./course";
+import { FacultyCards, EditFaculty } from "./faculty";
+import { GraduationCap } from "lucide-react";
+import type { Instructor } from "@/lib/faculty";
 import type { Send } from "./course";
 
 const modeNames={preview:"体验模式",paused:"暂停报名",live:"正在招生"};
@@ -79,7 +82,8 @@ function download(rows:Booking[],courses:Course[]){
   a.click();setTimeout(()=>URL.revokeObjectURL(href),2000);
 }
 export default function StudioPanel(){
-  const [view,change]=useState<"courses"|"list">("courses");
+  const [view,change]=useState<"courses"|"list"|"faculty">("courses");
+  const [profile,setProfile]=useState<Instructor|null>(null);
   const [data,apply]=useState<Dashboard|null>(null),[busy,setBusy]=useState(false),[err,warn]=useState(""),[msg,tell]=useState("");
   const [course,edit]=useState<Course|null>(null),[config,open]=useState(false),[booking,setBooking]=useState<Editing|null>(null);
   const [q,search]=useState(""),[category,choose]=useState(""),[filter,status]=useState("");
@@ -92,7 +96,7 @@ export default function StudioPanel(){
   const reload=()=>send({action:"dashboard"},"");
   useEffect(()=>{void reload()},[]);
   useEffect(()=>{if(!msg)return;const t=setTimeout(()=>tell(""),3200);return ()=>clearTimeout(t)},[msg]);
-  const close=()=>{open(false);edit(null);setBooking(null);warn("")};
+  const close=()=>{open(false);edit(null);setBooking(null);setProfile(null);warn("")};
   if(!data)return <main className="wrap studio"><div className="empty">{err?<><Notice>{err}</Notice><button className="ghost" onClick={reload}>重新加载</button></>:<Busy busy={true} text="读取课表与报名记录…">加载</Busy>}</div></main>;
   const {courses,studio,bookings}=data;
   const used=bookings.filter(b=>!b.cancelled);
@@ -109,16 +113,17 @@ export default function StudioPanel(){
       <div><button className="ghost" onClick={()=>void reload()} disabled={busy}><RefreshCw size={17} className={busy?"spin":""}/>刷新</button>
       <button className="primary" onClick={()=>open(true)} disabled={busy}><Settings2 size={18}/>招生设置</button></div></div>
     {msg&&<div role="status" className="toast"><Check size={18}/>{msg}</div>}
-    {!config&&!course&&!booking&&<Notice>{err}</Notice>}
+    {!config&&!course&&!booking&&!profile&&<Notice>{err}</Notice>}
     {studio.mode==="preview"&&<p className="rehearsal"><Info size={18}/>当前家长端为课表示例。先编辑班级并勾选“展示这个班级”，然后在“招生设置”中选择“正在招生”。</p>}
     <div className="stats">{stats.map(([label,n,Icon])=><div key={label}><span><Icon size={20}/>{label}</span><b>{n}</b></div>)}</div>
     <div className="admin-bar">
       <div className="segmented"><button aria-pressed={view==="courses"} onClick={()=>change("courses")}><CalendarRange size={18}/>班级课表</button>
-      <button aria-pressed={view==="list"} onClick={()=>{change("list");choose("");status("");search("")}}><ClipboardList size={18}/>报名名单</button></div>
-      {view==="courses"?<button className="primary" onClick={()=>edit({...emptyCourse,id:crypto.randomUUID()})}><Plus size={18}/>新增班级</button>:
+      <button aria-pressed={view==="list"} onClick={()=>{change("list");choose("");status("");search("")}}><ClipboardList size={18}/>报名名单</button>
+      <button aria-pressed={view==="faculty"} onClick={()=>change("faculty")}><GraduationCap size={18}/>师资介绍</button></div>
+      {view==="faculty"?null:view==="courses"?<button className="primary" onClick={()=>edit({...emptyCourse,id:crypto.randomUUID()})}><Plus size={18}/>新增班级</button>:
         <button className="ghost" disabled={!rows.length} onClick={()=>download(rows,courses)}><Download size={18}/>导出名单</button>}
     </div>
-    {view==="courses"?<div className="admin-courses">{courses.map(c=><article className={"a-course tone-"+art(c)} key={c.id}>
+    {view==="faculty"?<FacultyCards items={data.faculty} onEdit={setProfile}/>:view==="courses"?<div className="admin-courses">{courses.map(c=><article className={"a-course tone-"+art(c)} key={c.id}>
       <div className="a-summary"><Artwork course={c}/><div><h2>{c.name}</h2><p>{hours(c)}　{c.subject}</p></div>
         <span className={"visible-state"+(c.visible?" is-on":"")}>{c.visible?<Eye size={16}/>:<EyeOff size={16}/>}{c.visible?"展示中":!c.revision?"待设置":"已隐藏"}</span>
       </div>
@@ -151,6 +156,7 @@ export default function StudioPanel(){
           </div>
         </article>)}</div>}
     </>}
+    {profile&&<EditFaculty profile={profile} {...modal}/>}
     {course&&<EditCourse course={course} studio={studio} {...modal}/>}
     {config&&<Settings studio={studio} active={visible} hasBookings={!!used.length} {...modal}/>}
     {booking&&<ManageBooking edit={booking} course={courses.find(c=>c.id===booking.b.courseId)} {...modal}/>}

@@ -1,6 +1,7 @@
 import { db, isTeacher, storage, type SqlStatement, type RunResult } from "./storage";
 import { indexTag, seal, reveal } from "./privacy";
 import { z } from "zod";
+import { initialInstructor, MAX_PORTRAIT, type Instructor } from "@/lib/faculty";
 import { bundledPosters, isBundledPoster, courseOrder, defaultStudio, endOfCourse, maskName, maskPhone, MAX_POSTER_BYTES, samples, SUBJECTS, validDate } from "@/lib/winter";
 import type { Booking, Catalog, Course, Dashboard, Proof, Slip, Studio } from "@/lib/winter";
 
@@ -57,10 +58,10 @@ export async function catalog():Promise<Catalog> {
   const s = await studio();
   if(s.mode==="live" && process.env.ALLOW_ENROLLMENT!=="1")s.mode="paused";
   if (s.mode==="preview") {
-    return {studio:{...defaultStudio,revision:s.revision},courses:samples,now:Date.now()};
+    return {studio:{...defaultStudio,revision:s.revision},courses:samples,faculty:faculty(),now:Date.now()};
   }
   const rows = await db().prepare(courseSelect+" WHERE c.visible=1").all<CourseRow>();
-  return {studio:s,courses:rows.results.map(decode).sort(courseOrder),now:Date.now()};
+  return {studio:s,courses:rows.results.map(decode).sort(courseOrder),faculty:faculty(),now:Date.now()};
 }
 async function dashboard():Promise<Dashboard> {
   const result = await db().batch([
@@ -72,7 +73,7 @@ async function dashboard():Promise<Dashboard> {
   // Unsaved examples exist only in the editor and the no-data preview.
   const draft=samples.filter(s=>!courses.some(c=>c.id===s.id));
   return {studio:(result[0].results[0] as Studio|undefined)??defaultStudio, courses:courses.concat(draft).sort(courseOrder),
-    bookings:(result[2].results as unknown as Booking[]).map(reveal), now:Date.now()};
+    bookings:(result[2].results as unknown as Booking[]).map(reveal), faculty:faculty(true), now:Date.now()};
 }
 async function saveStudio(input:unknown) {
   const s=studioInput.parse(input);
@@ -98,6 +99,47 @@ function contentType(bytes:Uint8Array){
   if(is([0xff,0xd8,0xff]))return "image/jpeg";
   if(is([82,73,70,70])&&is([87,69,66,80,86,80,56],8))return "image/webp";
   return "";
+}
+// Only published profiles are ever included in a parent response, even for an administrator.
+const profileInput=z.object({
+  subject:z.enum(SUBJECTS), name:z.string().trim().max(28).regex(/^[^\u0000-\u001F\u007F]*$/),
+  credential:z.string().trim().max(128),bio:z.string().trim().max(1500),
+  visible:z.boolean(),revision,avatar:z.string().uuid().nullable()
+});
+function instructor(subject:Instructor["subject"]):Instructor{
+  const row=db().prepare("SELECT value FROM metadata WHERE key=?").bind("faculty:"+subject).first<{value:string}>();
+  return row?profileInput.parse(JSON.parse(row.value)):initialInstructor(subject);
+}
+function faculty(includeDrafts=false){
+  return SUBJECTS.map(instructor).filter(p=>includeDrafts||p.visible);
+}
+async function saveInstructor(input:unknown,file?:File){
+  const p=profileInput.parse(input);
+  if(p.visible&&(!p.name||!p.bio))return bad("公开展示前请填写教师姓名和简介。");
+  if(p.subject==="数学"&&(p.name!=="戴老师"||!p.visible))return bad("创始人戴老师的数学介绍需保留。");
+  if(file&&(!file.size||file.size>MAX_PORTRAIT))return bad("请上传不超过 2 MB 的头像。",413);
+  const bytes=file?await file.arrayBuffer():null;
+  if(bytes&&(!file?.type||file.type!==contentType(new Uint8Array(bytes))))return bad("仅支持 PNG、JPG 和 WebP 头像。");
+  const previous=instructor(p.subject);
+  if(previous.revision!==p.revision||(p.avatar!==null&&p.avatar!==previous.avatar))
+    return bad("教师资料已更新，请刷新后再编辑。",409);
+  const next={...p,revision:p.revision+1,avatar:bytes?crypto.randomUUID():p.avatar};
+  const commands:SqlStatement[]=[];
+  if(bytes&&file)commands.push(db().prepare("INSERT INTO posters(id,mime,data) VALUES(?,?,?)").bind("portrait/"+next.avatar,file.type,Buffer.from(bytes)));
+  commands.push(db().prepare("INSERT INTO metadata(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value")
+    .bind("faculty:"+p.subject,JSON.stringify(next)));
+  if(previous.avatar&&previous.avatar!==next.avatar)commands.push(db().prepare("DELETE FROM posters WHERE id=?").bind("portrait/"+previous.avatar));
+  db().batch(commands);
+}
+export function readPortrait(asset:string){
+  const miss=()=>new Response(null,{status:404,headers:{"Cache-Control":"no-store"}});
+  if(!z.string().uuid().safeParse(asset).success||!faculty(isTeacher()).some(p=>p.avatar===asset))return miss();
+  const img=storage.get("portrait/"+asset);
+  if(!img)return miss();
+  return new Response(img.body,{headers:{
+    "Content-Type":img.httpMetadata.contentType,"Cache-Control":"private, no-store","Content-Security-Policy":"default-src 'none'; sandbox",
+    "Cross-Origin-Resource-Policy":"same-origin"
+  }});
 }
 async function uploadPoster(file:File) {
   if(!file.size||file.size>MAX_POSTER_BYTES) return bad("请上传 8 MB 以内的课程海报。",413);
@@ -250,8 +292,9 @@ export async function handle(request:Request, body: Record<string,unknown>,file?
       const rows=await db().prepare(bookingSelect+" WHERE key_hash IN ("+keys.map(()=>"?").join(",")+") ORDER BY created DESC").bind(...hashes).all<Booking>();
       return await Promise.all(rows.results.map(b=>masked(reveal(b))));
     }
-    case "dashboard": case "studio": case "course": case "booking": case "remove": {
+    case "dashboard": case "instructor": case "studio": case "course": case "booking": case "remove": {
       await authorize();
+      if(body.action==="instructor") await saveInstructor(body.profile,file);
       if(body.action==="studio") await saveStudio(body.studio);
       if(body.action==="course") await saveCourse(body.course,file);
       if(body.action==="booking") await editBooking(body.booking);
