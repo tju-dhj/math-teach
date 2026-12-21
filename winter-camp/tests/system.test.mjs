@@ -29,9 +29,11 @@ test("camp API on isolated temporary storage",async t=>{
   findPort.close();await once(findPort,"close");
   const password=key(),dataKey=key();
   let proc,err="";
-  async function start(){
+  const proofFile=key().slice(0,32)+".txt",proofBody=key().slice(0,40);
+  async function start(siteProof=""){
     proc=spawn(process.execPath,["release/server.cjs"],{windowsHide:true,env:{
       ...process.env,RAILWAY_ENVIRONMENT_ID:"",NODE_ENV:"production",SITE_ORIGIN:origin,
+      WECHAT_SITE_PROOF:siteProof,
       HOST_BIND:"127.0.0.1",PORT:String(port),DATA_DIR:dir,DATA_KEY:dataKey,ALLOW_ENROLLMENT:"1",
       ADMIN_SHA256:createHash("sha256").update(password).digest("hex")
     },stdio:["ignore","pipe","pipe"]});
@@ -47,7 +49,7 @@ test("camp API on isolated temporary storage",async t=>{
     }
   }
   t.after(async()=>{await stop();await rm(dir,{recursive:true,force:true,maxRetries:4})});
-  await start();
+  await start(proofFile+":"+proofBody);
   const get=async(path="/api/winter")=>fetch(origin+path);
   const catalog=async()=>await (await get()).json();
   const post=async(body,cookie="",path="/api/winter",src=origin)=>{
@@ -56,6 +58,22 @@ test("camp API on isolated temporary storage",async t=>{
   };
   const auth=async()=>await post({password},"","/api/session");
   assert.equal((await get("/healthz")).status,200);
+  await t.test("WeChat verification serves only the configured root text without a redirect or trailing bytes",async()=>{
+    const path="/"+proofFile;
+    const r=await fetch(origin+path,{redirect:"error"});
+    assert.equal(r.status,200);
+    assert.match(r.headers.get("content-type"),/^text\/plain/);
+    assert.match(r.headers.get("cache-control"),/no-store/);
+    assert.equal(r.headers.get("set-cookie"),null);
+    assert.deepEqual(Buffer.from(await r.arrayBuffer()),Buffer.from(proofBody));
+    const head=await fetch(origin+path,{method:"HEAD",redirect:"error"});
+    assert.equal(head.status,200);
+    assert.equal(head.headers.get("content-length"),String(proofBody.length));
+    assert.equal(await head.text(),"");
+    assert.equal((await get("/other/"+proofFile)).status,404);
+    assert.equal((await get("/"+key().slice(0,32)+".txt")).status,404);
+    assert.equal((await post({},"",path)).status,405);
+  });
   const root=await get("/");
   const html=await root.text();
   assert.equal(root.status,200,err);
@@ -195,6 +213,7 @@ test("camp API on isolated temporary storage",async t=>{
   assert.equal((await post({logout:true},teacher,"/api/session")).status,200);
   assert.equal((await post(dash,teacher)).status,403);
   await stop();await start();
+  assert.equal((await get("/"+proofFile)).status,404);
   const saved=await catalog();
   assert.equal(saved.faculty.length,1);assert.equal(saved.faculty[0].name,"戴老师");
   assert.equal(saved.studio.mode,"paused");assert.deepEqual(saved.courses.map(c=>c.taken),[12,0,1,1]);

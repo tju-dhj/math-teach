@@ -16,6 +16,9 @@ const port=Number(process.env.PORT||8080);
 const origin=new URL(process.env.SITE_ORIGIN||"http://127.0.0.1:"+port).origin;
 if(process.env.RAILWAY_ENVIRONMENT_ID && !origin.startsWith("https://"))throw new Error("An HTTPS public URL is required");
 const version=readFileSync(join(__dirname,"version"),"utf8").trim();
+// Serve exactly one WeChat ownership TXT at the web root. A new challenge
+// only changes the environment, never the application or enrollment volume.
+const verification=/^([a-f0-9]{32}\.txt):([a-f0-9]{32,128})$/.exec(process.env.WECHAT_SITE_PROOF||"");
 const assets=new Map<string,string>([
   ["/main.js","text/javascript; charset=utf-8"],["/admin.js","text/javascript; charset=utf-8"],
   ["/main.css","text/css; charset=utf-8"],["/admin.css","text/css; charset=utf-8"],["/favicon.svg","image/svg+xml"],
@@ -42,6 +45,10 @@ async function route(req:IncomingMessage){
   const admin=authenticated(cookie);
   return authContext.run(admin,async()=>{
     if(req.method==="GET"||req.method==="HEAD"){
+      if(verification&&path==="/"+verification[1]){
+        return new Response(verification[2],{headers:{"Content-Type":"text/plain; charset=utf-8",
+          "X-Robots-Tag":"noindex, nofollow, noarchive","Cache-Control":"no-store"}});
+      }
       if(path==="/healthz")return Response.json({ok:ready()},{status:ready()?200:503});
       if(path==="/"||path==="/admin"||path==="/admin/"){
         const html=await render(path!=="/",version);
