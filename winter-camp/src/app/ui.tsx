@@ -2,8 +2,9 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { ContactRound, Atom, FlaskConical, X, CalendarPlus, Clock3, CalendarDays, MapPin, CircleDollarSign, UsersRound, BookOpenText, Check, Copy, LoaderCircle, AlertCircle, ChevronDown, Download, Image as ImageIcon } from "lucide-react";
-import { art, campRate, PER_LESSON, twoHourLessons, wechatId, courseLabel, hasWinterDates, dateLabel, dateRange, hours, irregular, MAX_SEATS, posterFull, posterURL, priceText, publicError } from "@/lib/winter";
+import { art, campRate, PER_LESSON, twoHourLessons, wechatId, courseLabel, hasWinterDates, dateLabel, dateRange, hours, irregular, MAX_SEATS, downloadImage, posterFull, posterURL, priceText, publicError } from "@/lib/winter";
 import type { Course, Studio } from "@/lib/winter";
+import { CourseCalendar } from "./months";
 
 export async function api<T>(obj?:unknown,poster?:File):Promise<T> {
   const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),poster?60000:16000);
@@ -159,8 +160,9 @@ export function Syllabus({course:c}:{course:Course}) {
     <p className="readable">{c.intro||(c.poster?"请展开下方海报查看课程安排。":c.lessons.length?"逐讲安排见下方课表。":"课程大纲待公布。")}</p>
     {c.poster && <>
       <button type="button" className="poster-handle" aria-expanded={poster} onClick={()=>show(!poster)}><ImageIcon size={18}/>{poster?"收起":"查看"}{c.grade}课程海报<ChevronDown className={poster?"flipped":""} size={17}/></button>
-      {poster&&<div className="poster"><a target="_blank" rel="noreferrer" href={posterFull(c.poster)}><img decoding="async" src={posterURL(c.poster)} alt={c.name+"课程介绍海报"}/><span>打开原图，长按保存</span></a><a className="ghost download-grade" href={posterFull(c.poster)+"?download=1"} download><Download size={16}/>下载{c.grade}海报</a></div>}</>}
+      {poster&&<div className="poster"><a target="_blank" rel="noreferrer" href={posterFull(c.poster)}><img decoding="async" src={posterURL(c.poster)} alt={c.name+"课程介绍海报"}/><span>打开原图，长按保存</span></a><a className="ghost download-grade" href={downloadImage(posterFull(c.poster))} download><Download size={16}/>下载{c.grade}海报</a></div>}</>}
     {c.lessons.length>0&&<>
+      <CourseCalendar course={c}/>
       <div className="program-head"><h3><CalendarDays size={20}/>课程安排</h3>
         {c.visible&&c.lessons.every(l=>l.date)&&<a className="link" download href={"/api/calendar?course="+encodeURIComponent(c.id)+"&v="+c.revision} aria-label={"下载"+c.name+"的日历文件（ICS）"}><CalendarPlus size={17}/>下载日历</a>}
       </div>

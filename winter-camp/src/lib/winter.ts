@@ -106,8 +106,9 @@ export const samples: Course[] = [
   mathClass("math-8b", "八年级数学 2 班 · 强化班", "15:20", "17:20", 8)
 ];
 export const MAX_POSTER_BYTES = 8*1024*1024;
-export function posterURL(id:string) { return isBundledPoster(id) ? "/courses/"+id+".webp?v=winter2027" : "/api/poster/"+encodeURIComponent(id); }
-export function posterFull(id:string){return isBundledPoster(id)?"/courses/"+id+".png":posterURL(id)}
+export function posterURL(id:string) { return isBundledPoster(id) ? "/courses/"+id+".webp?v=calendar2027" : "/api/poster/"+encodeURIComponent(id); }
+export function posterFull(id:string){return isBundledPoster(id)?"/courses/"+id+".png?v=calendar2027":posterURL(id)}
+export function downloadImage(url:string){return url+(url.includes("?")?"&":"?")+"download=1"}
 export function eligible(b: Pick<Booking,"created"|"paid"|"cancelled">) {
   return b.cancelled === null && b.paid !== null && b.created < GIFT_END && b.paid < GIFT_END;
 }

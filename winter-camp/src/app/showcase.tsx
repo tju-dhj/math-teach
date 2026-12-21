@@ -3,7 +3,7 @@ import {
   ArrowRight, Atom, ChevronRight, Download, ExternalLink, FileText, FlaskConical,
   Ruler, UserRound, ZoomIn, ZoomOut
 } from "lucide-react";
-import { isBundledPoster, posterFull, posterURL, SUBJECTS } from "@/lib/winter";
+import { downloadImage, isBundledPoster, posterFull, posterURL, SUBJECTS } from "@/lib/winter";
 import type { Course, Subject } from "@/lib/winter";
 import { portrait, RESUME, type Instructor } from "@/lib/faculty";
 import { Sheet, TeacherContact } from "./ui";
@@ -36,18 +36,24 @@ function posterTitle(course:Course){
 }
 export function PosterView({course,close}:{course:Course;close:()=>void}){
   const id=course.poster, title=posterTitle(course);
-  const [zoom,toggle]=useState(false),[fail,retry]=useState(false);
   if(!id)return null;
-  return <Sheet title={title+"课程海报"} wide close={close} label="手机可长按图片保存，也可打开原图后双指放大"
+  return <ImageSheet title={title+"课程海报"} preview={posterURL(id)} file={posterFull(id)} close={close}/>
+}
+
+export function ImageSheet({title,preview,file,close,download="下载海报"}:{
+  title:string;preview:string;file:string;close:()=>void;download?:string;
+}){
+  const [zoom,toggle]=useState(false),[fail,retry]=useState(false);
+  return <Sheet title={title} wide close={close} label="手机可长按图片保存，也可打开原图后双指放大"
     footer={<div className="poster-tools">
       <button className="ghost" type="button" aria-pressed={zoom} onClick={()=>toggle(!zoom)}>
         {zoom?<ZoomOut size={17}/>:<ZoomIn size={17}/>}{zoom?"适应宽度":"放大"}</button>
-      <a className="ghost" href={posterFull(id)} target="_blank" rel="noopener noreferrer"><ExternalLink size={16}/>原图</a>
-      <a className="primary" href={posterFull(id)+"?download=1"} download><Download size={17}/>下载海报</a>
+      <a className="ghost" href={file} target="_blank" rel="noopener noreferrer"><ExternalLink size={16}/>原图</a>
+      <a className="primary" href={downloadImage(file)} download><Download size={17}/>{download}</a>
     </div>}>
     {fail?<div className="empty"><p>预览加载失败，请打开原图或重试。</p><button className="link" onClick={()=>retry(false)}>重试</button></div>:
       <div className={"poster-canvas"+(zoom?" zoomed":"")}>
-        <img src={posterURL(id)} alt={title+"完整课程海报"} onError={()=>retry(true)}/>
+        <img src={preview} alt={title} onError={()=>retry(true)}/>
       </div>}
   </Sheet>
 }

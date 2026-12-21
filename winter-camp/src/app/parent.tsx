@@ -4,6 +4,7 @@ import type { FormEvent } from "react";
 import { BadgeCheck, CalendarClock, ChevronDown, ClipboardList, Gift, Info, LockKeyhole, Search, ShieldCheck, TicketCheck } from "lucide-react";
 import { irregular, campRate, dateRange, eligible, endOfCourse, formatCode, GIFT_END, hours, MAX_SEATS, normalCode, priceText, publicError, stamp, statusLabel } from "@/lib/winter";
 import type { Catalog, Course, Proof, Slip, Studio } from "@/lib/winter";
+import { withCurrentPoster } from "@/lib/months";
 import { api, Busy, CampSummary, CopyText, CourseStrip, Facts, FeeInfo, Notice, Sheet, Syllabus } from "./ui";
 
 const DEVICE="md-winter-2027-keys", PREVIEW="md-winter-2027-rehearsal";
@@ -24,7 +25,7 @@ function Early({now}:{now:number}) {
   return <aside className="early"><Gift size={19}/><span>1 月 11 日前报名并缴费，赠 <b>1 次价值 250 元的正课</b>。</span></aside>
 }
 function Rehearsal(){return <p className="rehearsal"><Info size={17}/>当前为报名体验，使用示例信息，不占用正式名额，也无需缴费。</p>}
-function Receipt({b,studio,now,onCancel}:{b:Slip;studio:Studio;now:number;onCancel?:()=>void}){
+function Receipt({b,studio,courses,now,onCancel}:{b:Slip;studio:Studio;courses:Course[];now:number;onCancel?:()=>void}){
   return <>
     <div className={"receipt-status"+(b.cancelled?" voided":"")}>
       {b.cancelled?<CalendarClock/>:b.paid?<BadgeCheck/>:<TicketCheck/>}
@@ -48,7 +49,7 @@ function Receipt({b,studio,now,onCancel}:{b:Slip;studio:Studio;now:number;onCanc
       {!b.demo&&<FeeInfo studio={studio} course={b.course} fee={b.fee} summary={false}/>}
       {!b.demo&&!b.paid&&!studio.payment&&<p className="muted">缴费方式待公布。名额已为您保留，请等待戴老师通知。</p>}
       {b.paid!==null&&<p className="muted">如需调整班级或取消，请联系戴老师。</p>}
-      <details className="inner-details"><summary>查看完整课程安排<ChevronDown size={18}/></summary><Syllabus course={b.course}/></details>
+      <details className="inner-details"><summary>查看完整课程安排<ChevronDown size={18}/></summary><Syllabus course={withCurrentPoster(b.course,courses,studio.contact)}/></details>
       {onCancel&&!b.paid&&<button className="link danger" onClick={onCancel}>{b.demo?"取消体验报名":"取消报名并释放名额"}</button>}
     </>}
     {!b.demo&&<p className="smallprint">请保存报名编号。换设备时，可用编号和报名手机号在“我的报名”查询。请勿将回执转发给他人。</p>}
@@ -98,7 +99,7 @@ export function Enrollment({course:c,catalog,begin,demo,updateDemo,refresh,close
     finally{setBusy(false)}
   }
   if(done)return <Sheet title={preview?"报名体验完成":"报名回执"} close={close} footer={<><button className="ghost" onClick={close}>完成</button><button className="primary" onClick={showMine}>我的报名</button></>}>
-    <Receipt b={done} studio={base} now={catalog.now}/>{storageWarning&&<Notice>当前浏览器未保存记录，请记下报名编号。</Notice>}
+    <Receipt courses={catalog.courses} b={done} studio={base} now={catalog.now}/>{storageWarning&&<Notice>当前浏览器未保存记录，请记下报名编号。</Notice>}
   </Sheet>;
   return <Sheet title={form?(preview?"体验报名":"确认报名"):"课程详情"} close={close} busy={busy}
     footer={form?<><button className="ghost" disabled={busy} onClick={()=>{setForm(false);setError("")}}>查看详情</button>
@@ -157,7 +158,7 @@ export function MyBookings({catalog,demo,updateDemo,refresh,close}:Shared){
     footer={confirm?<><button className="ghost" onClick={()=>setConfirm(false)} disabled={busy}>保留名额</button><button className="primary danger-bg" onClick={cancel} disabled={busy}><Busy busy={busy}>确认释放名额</Busy></button></>:
       <><button className="ghost" onClick={back}>报名列表</button><button className="primary" onClick={close}>完成</button></>}>
     {confirm?<><CourseStrip course={current.course}/><p className="readable">取消后，名额会立即释放。如需再次报名，将以当时的剩余名额为准。</p></>:
-      <Receipt b={current} studio={catalog.studio} now={catalog.now} onCancel={()=>setConfirm(true)}/>}
+      <Receipt courses={catalog.courses} b={current} studio={catalog.studio} now={catalog.now} onCancel={()=>setConfirm(true)}/>}
     <Notice>{error}</Notice>
   </Sheet>
   return <Sheet title="我的报名" close={close} busy={busy} footer={<button className="primary" onClick={close}>返回选课</button>}>

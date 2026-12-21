@@ -90,7 +90,10 @@ test("camp API on isolated temporary storage",async t=>{
     assert.match(html,/师资介绍/);assert.match(html,/工作室创始人/);
     assert.match(html,/化学/);assert.match(html,/物理/);
     assert.equal(new Set(pub.courses.map(c=>c.poster)).size,3);
-    for(const file of ["courses/grade-6.png","courses/grade-7.png","courses/grade-8.png","studio/mr-dai.pdf"]){
+    assert.match(html,/href="#calendar"/);
+    assert.deepEqual([...html.matchAll(/<button[^>]*class="cal-day cal-lesson"[^>]*data-date="([\d-]+)"/g)].map(m=>m[1]), [...camp.winterDates]);
+    assert.deepEqual([...html.matchAll(/class="cal-day cal-rest" data-date="([\d-]+)"/g)].map(m=>m[1]), ["2027-01-27","2027-02-17"]);
+    for(const file of ["courses/grade-6.png","courses/grade-7.png","courses/grade-8.png","studio/calendar-2027.png","studio/flyer-2027.png","studio/mr-dai.pdf"]){
       const r=await get("/"+file+"?download=1");
       assert.equal(r.status,200);assert.match(r.headers.get("content-disposition"),/^attachment;.*filename\*=UTF-8/);
       const bytes=await readFile("public/"+file);

@@ -21,6 +21,7 @@ const assets=new Map<string,string>([
   ["/main.css","text/css; charset=utf-8"],["/admin.css","text/css; charset=utf-8"],["/favicon.svg","image/svg+xml"],
   ["/studio/brush.woff2","font/woff2"],["/studio/OFL.txt","text/plain; charset=utf-8"],
   ["/studio/mr-dai.pdf","application/pdf"],
+  ["/studio/calendar-2027.png","image/png"],["/studio/flyer-2027.png","image/png"],
   ...[6,7,8].map(n=>["/courses/grade-"+n+".png","image/png"] as [string,string]),
   ...["studio/skyline","studio/skyline-mobile","studio/dai","studio/mark","studio/profile",
      "courses/grade-6-preview","courses/grade-7-preview","courses/grade-8-preview",
@@ -64,8 +65,11 @@ async function route(req:IncomingMessage){
         const filename=join(__dirname,"public",path)+(encoding==="br"?".br":encoding?".gz":"");
         if(mime==="image/png"||mime==="application/pdf"){
           const grade=path.match(/grade-([678])\.png$/)?.[1];
-          const title=grade?"2027寒假数学思维冬令营-"+({"6":"六","7":"七","8":"八"}[grade])+"年级.png":"戴老师教学简历-卡通版.pdf";
-          const safe=grade?"MrDai-2027-grade-"+grade+".png":"MrDai-Profile.pdf";
+          const schedule=path==="/studio/calendar-2027.png";
+          const title=grade?"2027寒假数学思维冬令营-"+({"6":"六","7":"七","8":"八"}[grade])+"年级.png":
+            mime==="image/png"?"2027寒假数学思维冬令营-"+(schedule?"上课日历":"招生海报")+".png":"戴老师教学简历-卡通版.pdf";
+          const safe=grade?"MrDai-2027-grade-"+grade+".png":
+            mime==="image/png"?"MrDai-2027-"+(schedule?"calendar":"flyer")+".png":"MrDai-Profile.pdf";
           const disposition=url.searchParams.has("download")?"attachment":"inline";
           const size=statSync(filename).size;
           return new Response(req.method==="HEAD"?null:Readable.toWeb(createReadStream(filename)) as ReadableStream<Uint8Array>,{headers:{

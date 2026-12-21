@@ -6,6 +6,8 @@ import type {Catalog, Course, Slip, Lesson, Subject} from "@/lib/winter";
 import { api, Artwork, Brand, Drop, FeeInfo, Notice, Sheet, TeacherContact } from "./ui";
 import { Faculty, Pending, PosterView, SubjectBar } from "./showcase";
 import { Enrollment, MyBookings, readDemo, saveDemo } from "./parent";
+import { ClassCalendar } from "./class-calendar";
+import { withCurrentPoster } from "@/lib/months";
 
 function Offer({click,expired}:{click:()=>void;expired:boolean}){
   if(expired)return null;
@@ -44,7 +46,7 @@ export default function Home({initial}:{initial:Catalog}){
     window.addEventListener("focus",focus);
     document.addEventListener("visibilitychange",focus);
     const scroll=()=>{
-      const active=["guide","faculty","classes"].find(id=>(document.getElementById(id)?.getBoundingClientRect().top??Infinity)<window.innerHeight*.38);
+      const active=["guide","faculty","calendar","classes"].find(id=>(document.getElementById(id)?.getBoundingClientRect().top??Infinity)<window.innerHeight*.38);
       setNav(window.scrollY+window.innerHeight>=document.documentElement.scrollHeight-3?"guide":active||"classes");
     };
     scroll();
@@ -63,7 +65,10 @@ export default function Home({initial}:{initial:Catalog}){
         {ended?"已结束":full?"已满班":paused?"暂停报名":enrolled?"查看报名":preview?"体验报名":"立即报名"}</button>
     </div>
   }
-  const courses=useMemo(()=>data.courses.map(c=>preview?{...c,taken:demo.filter(b=>b.courseId===c.id&&!b.cancelled).length}:c),[data,preview,demo]);
+  const courses=useMemo(()=>data.courses.map(course=>{
+    const c=withCurrentPoster(course,data.courses,data.studio.contact);
+    return preview?{...c,taken:demo.filter(b=>b.courseId===c.id&&!b.cancelled).length}:c;
+  }),[data,preview,demo]);
   function pick(s:Subject){setSubject(s);setGrade("全部");setDay("");setView("cards")}
   const listed=courses.filter(c=>c.subject===subject);
   const grades=Array.from(new Set(listed.map(c=>c.grade)));
@@ -86,7 +91,7 @@ export default function Home({initial}:{initial:Catalog}){
     <header className="topbar"><div className="wrap header-row">
       <Brand/>
       <nav aria-label="主要导航">
-        {([["classes","选课报名"],["faculty","师资介绍"],["guide","报名须知"]] as const).map(([anchor,title])=>
+        {([["classes","选课报名"],["calendar","上课日历"],["faculty","师资介绍"],["guide","报名须知"]] as const).filter(([anchor])=>anchor!=="calendar"||days.length>0).map(([anchor,title])=>
           <a href={"#"+anchor} key={anchor} className={nav===anchor?"on":""} aria-current={nav===anchor?"location":undefined}>{title}</a>)}
       </nav>
       <button className="my-btn" onClick={()=>setMine(true)}><ClipboardList size={19}/>我的报名</button>
@@ -155,6 +160,8 @@ export default function Home({initial}:{initial:Catalog}){
           </div>}
         </>}
       </section>
+      {days.length>0&&<ClassCalendar key={subject+cleanGrade} courses={filtered} all={listed} grade={cleanGrade}
+        subject={subject} clearGrade={()=>{setGrade("全部");setDay("")}} open={c=>open(c,false)} now={data.now} studio={data.studio}/>}
       <Faculty faculty={data.faculty} key={subject} subject={subject} pick={pick} hasClass={s=>courses.some(c=>c.subject===s)}/>
       <section className="wrap guide" id="guide"><div className="heading"><h2>报名须知</h2></div>
         <FeeInfo studio={data.studio} course={rate}/>

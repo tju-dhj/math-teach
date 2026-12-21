@@ -19,3 +19,4 @@ for(const name of ["admin.js","admin.css","main.js","main.css"]) {
 await writeFile("release/version",hash.digest("hex").slice(0,12));
 await build({...common,entryPoints:["src/server/index.ts"],outfile:"release/server.cjs",platform:"node",format:"cjs",target:"node24",minify:false});
 await build({...common,entryPoints:["src/lib/winter.ts"],outfile:"release/calendar-test.cjs",platform:"node",format:"cjs",target:"node24"});
+await build({...common,entryPoints:["src/lib/months.ts"],outfile:"release/months-test.cjs",platform:"node",format:"cjs",target:"node24"});
