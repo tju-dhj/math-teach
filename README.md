@@ -1,5 +1,7 @@
-# Mr Dai · 2027 winter camp release
+# 2027 寒假数学思维冬令营 · 上海版
 
-Built with Node.js 24 from [the matching source](https://github.com/tju-dhj/math-teach/tree/124b353acfb23e32fb04903e6c5529c61633a8fb/winter-camp). Supports an optional single WeChat ownership TXT at the site root. The enrollment database, credentials and site-specific proof are separate from the release. All course posters and browser resources match the previous version.
+[源代码](https://github.com/tju-dhj/math-teach/tree/ee111a09965dc3b4e4faaf69f01c3ea066a70c68/winter-camp) · [页面](https://bm.hanlinxueshi.asia/)
 
-SHA-256  9fd9f020b0c96ebeb3a9067d165f261bfd5cc76a3543370c38436caf43120301
+使用 Node.js 24。server.cjs 用于独立域名站点，legacy.cjs 仅用于旧二维码的入口。platform/index.html 是主域名页面。数据库、管理口令和密钥独立保存。
+
+SHA-256  0afb0044d904b8d6a4333f4bce9c50a934bb5523578d7cb2401614ecd104d86a
