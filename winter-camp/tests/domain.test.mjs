@@ -38,6 +38,15 @@ test("Shanghai pages disclose local storage, display ICP and reject old-origin f
   assert.equal((await post("192.0.2.1",origin)).status,429);
   assert.equal((await post("192.0.2.2",origin)).status,401);
 });
+test("The public teacher PDF only links to the Shanghai enrollment page",async t=>{
+  const get=await run(t,"release/server.cjs");
+  const file=await get("/studio/mr-dai.pdf?download=1");
+  assert.equal(file.status,200);
+  const pdf=Buffer.from(await file.arrayBuffer()).toString("latin1");
+  const links=[...pdf.matchAll(/\/URI\s*\(([^)]+)\)/g)].map(m=>m[1]);
+  assert.deepEqual(links,[origin+"/"]);
+  assert.doesNotMatch(pdf,/railway\.app/i);
+});
 test("Old QR keeps proofs and public links, never forwards posted data or arbitrary destinations",async t=>{
   const get=await run(t,"ops/legacy.cjs");
   assert.equal(await (await get("/"+proof)).text(),data);
