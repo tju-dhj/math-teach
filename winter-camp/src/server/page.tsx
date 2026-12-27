@@ -1,13 +1,15 @@
 import { renderToString } from "react-dom/server";
 import { catalog } from "./core";
 import { isTeacher } from "./storage";
+import { hosting } from "./site";
 import Home from "@/app/home";
 import Teacher from "@/app/teacher";
 import type { Catalog } from "@/lib/winter";
 export async function render(admin:boolean,version:string){
   const signedIn=isTeacher();
-  const data=admin?{signedIn}:await catalog();
-  const body=renderToString(admin?<Teacher signedIn={signedIn}/>:<Home initial={data as Catalog}/>);
+  const showFiling=hosting==="shanghai";
+  const data=admin?{signedIn,showFiling}:await catalog();
+  const body=renderToString(admin?<Teacher signedIn={signedIn} showFiling={showFiling}/>:<Home initial={data as Catalog}/>);
   const json=JSON.stringify(data).replaceAll("<","\\u003c").replaceAll(">","\\u003e").replaceAll("&","\\u0026");
   const entry=admin?"admin":"main";
   const title=admin?"老师管理 · 2027 寒假数学思维冬令营":"2027 寒假数学思维冬令营报名 · Mr Dai 数理化思维培养工作室";

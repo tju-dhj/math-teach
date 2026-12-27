@@ -1,4 +1,5 @@
 "use client";
+import { hostingLabel } from "@/lib/winter";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { BadgeCheck, CalendarClock, ChevronDown, ClipboardList, Gift, Info, LockKeyhole, Search, ShieldCheck, TicketCheck } from "lucide-react";
@@ -117,8 +118,8 @@ export function Enrollment({course:c,catalog,begin,demo,updateDemo,refresh,close
       <label>家长手机号<input name="mobile" autoComplete="tel-national" inputMode="numeric" type="tel" maxLength={11} placeholder="请输入 11 位手机号码" disabled={preview||busy} value={preview?"演示号码，无需填写":phone} onChange={e=>setPhone(e.target.value.replace(/\D/g,""))}/></label>
       <Early now={catalog.now}/>
       {!preview&&<>
-        <p className="care"><ShieldCheck size={18}/>姓名或昵称和家长手机号加密保存在 Railway 新加坡服务器，仅供工作室核对报名、缴费及通知上课。如需更正或删除，请联系戴老师。</p>
-        <label className="check"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/>我是学生家长或监护人，已核对班级和时间，同意工作室按上述用途将报名资料存储在新加坡。</label>
+        <p className="care"><ShieldCheck size={18}/>学生姓名或昵称和家长手机号加密保存在{hostingLabel[catalog.hosting]}，仅供工作室核对报名、确认缴费和发送上课通知。如需更正或删除信息，请联系戴老师。</p>
+        <label className="check"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/>我是学生家长或监护人，已核对班级和时间，同意工作室按上述用途在{hostingLabel[catalog.hosting]}保存报名资料。</label>
       </>}
       <Notice>{error||(stale?"课表刚刚更新，请关闭后重新选择。":"")}</Notice>
     </form>:<><Facts course={c}/><FeeInfo studio={base} course={c} summary={false}/><Syllabus course={c}/><Early now={catalog.now}/></>}

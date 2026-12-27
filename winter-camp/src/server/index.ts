@@ -11,6 +11,7 @@ import { render } from "./page";
 import { authContext, ready, shutdown } from "./storage";
 import { authenticated, failure, session, tooMany } from "./session";
 import { MAX_POSTER_BYTES } from "@/lib/winter";
+import { visitorIP } from "./site";
 
 const port=Number(process.env.PORT||8080);
 const origin=new URL(process.env.SITE_ORIGIN||"http://127.0.0.1:"+port).origin;
@@ -40,7 +41,7 @@ async function route(req:IncomingMessage){
   const url=new URL(req.url||"/",origin);
   if(url.origin!==origin)return failure(400,"链接不正确。");
   const path=url.pathname;
-  const ip=(process.env.RAILWAY_ENVIRONMENT_ID && String(req.headers["x-real-ip"]||"").split(",")[0].trim())||req.socket.remoteAddress||"unknown";
+  const ip=visitorIP(req);
   const cookie=req.headers.cookie||"";
   const admin=authenticated(cookie);
   return authContext.run(admin,async()=>{

@@ -3,8 +3,9 @@ import type { FormEvent } from "react";
 import { ShieldCheck } from "lucide-react";
 import { Brand, Busy, Notice } from "./ui";
 import StudioPanel from "./admin/studio";
+import Filing from "./filing";
 
-export default function Teacher({signedIn}:{signedIn:boolean}){
+export default function Teacher({signedIn,showFiling}:{signedIn:boolean;showFiling:boolean}){
   const [key,change]=useState(""),[busy,wait]=useState(false),[error,warn]=useState("");
   async function authenticate(e?:FormEvent) {
     e?.preventDefault();
@@ -37,5 +38,6 @@ export default function Teacher({signedIn}:{signedIn:boolean}){
       </form>
       <a href="/" className="link">我是家长，前往选课报名</a>
     </main>}
+    {showFiling&&<Filing/>}
   </div>;
 }

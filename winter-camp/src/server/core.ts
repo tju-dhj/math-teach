@@ -1,5 +1,6 @@
 import { db, isTeacher, storage, type SqlStatement, type RunResult } from "./storage";
 import { indexTag, seal, reveal } from "./privacy";
+import { hosting } from "./site";
 import { z } from "zod";
 import { initialInstructor, MAX_PORTRAIT, type Instructor } from "@/lib/faculty";
 import { bundledPosters, isBundledPoster, courseOrder, defaultStudio, endOfCourse, maskName, maskPhone, MAX_POSTER_BYTES, samples, SUBJECTS, validDate } from "@/lib/winter";
@@ -58,10 +59,10 @@ export async function catalog():Promise<Catalog> {
   const s = await studio();
   if(s.mode==="live" && process.env.ALLOW_ENROLLMENT!=="1")s.mode="paused";
   if (s.mode==="preview") {
-    return {studio:{...defaultStudio,revision:s.revision},courses:samples,faculty:faculty(),now:Date.now()};
+    return {studio:{...defaultStudio,revision:s.revision},courses:samples,faculty:faculty(),now:Date.now(),hosting};
   }
   const rows = await db().prepare(courseSelect+" WHERE c.visible=1").all<CourseRow>();
-  return {studio:s,courses:rows.results.map(decode).sort(courseOrder),faculty:faculty(),now:Date.now()};
+  return {studio:s,courses:rows.results.map(decode).sort(courseOrder),faculty:faculty(),now:Date.now(),hosting};
 }
 async function dashboard():Promise<Dashboard> {
   const result = await db().batch([
@@ -73,7 +74,7 @@ async function dashboard():Promise<Dashboard> {
   // Unsaved examples exist only in the editor and the no-data preview.
   const draft=samples.filter(s=>!courses.some(c=>c.id===s.id));
   return {studio:(result[0].results[0] as Studio|undefined)??defaultStudio, courses:courses.concat(draft).sort(courseOrder),
-    bookings:(result[2].results as unknown as Booking[]).map(reveal), faculty:faculty(true), now:Date.now()};
+    bookings:(result[2].results as unknown as Booking[]).map(reveal), faculty:faculty(true), now:Date.now(),hosting};
 }
 async function saveStudio(input:unknown) {
   const s=studioInput.parse(input);

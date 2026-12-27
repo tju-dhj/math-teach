@@ -8,6 +8,8 @@ import { Faculty, Pending, PosterView, SubjectBar } from "./showcase";
 import { Enrollment, MyBookings, readDemo, saveDemo } from "./parent";
 import { ClassCalendar } from "./class-calendar";
 import { withCurrentPoster } from "@/lib/months";
+import { hostingLabel } from "@/lib/winter";
+import Filing from "./filing";
 
 function Offer({click,expired}:{click:()=>void;expired:boolean}){
   if(expired)return null;
@@ -85,7 +87,7 @@ export default function Home({initial}:{initial:Catalog}){
     ["怎样锁定名额？","每班限 12 人。选择班级，核对课程时间，填写学生姓名或昵称和家长手机号，提交成功即锁定 1 个名额。满班后停止报名。"],
     ["怎样领取早鸟赠课？",(expired?"本次早鸟赠课活动已结束。":"活动截至 "+OFFER_DATE+"。在此之前完成报名并缴费，可获赠 1 次价值 250 元的正课。赠课资格按实际到账时间确认，单独锁定名额不计入。")],
     ["如何查看、取消或更改报名？","本机报名可在“我的报名”查看，换设备后请用报名编号和家长手机号查询。未缴费可自行取消并释放名额，已缴费或需换班请联系戴老师。"],
-    ["报名信息会如何使用？","请由家长或监护人填写。学生可用昵称。姓名或昵称及家长手机号加密保存在 Railway 新加坡服务器，用于报名核对、缴费确认和上课通知。报名名单仅工作室管理员可见。如需更正或删除信息，请联系戴老师。"],
+    ["报名信息会如何使用？","请由家长或监护人填写，学生可用昵称。姓名或昵称及家长手机号加密保存在"+hostingLabel[data.hosting]+"，仅供工作室管理员核对报名、确认缴费和发送上课通知。如需更正或删除信息，请联系戴老师。"],
   ];
   return <>
     <header className="topbar"><div className="wrap header-row">
@@ -171,7 +173,9 @@ export default function Home({initial}:{initial:Catalog}){
         {!preview&&!data.studio.contact&&<p className="contact"><ContactRound size={20}/>联系方式待公布</p>}
       </section>
     </main>
-    <footer className="wrap page-end"><span>{STUDIO}</span><a href="/admin"><GraduationCap size={17}/>老师管理</a></footer>
+    <footer className="wrap page-end"><span>{STUDIO}</span><a href="/admin"><GraduationCap size={17}/>老师管理</a>
+      {data.hosting==="shanghai"&&<Filing/>}
+    </footer>
     {offer&&<Sheet title="早鸟赠课" close={()=>setOffer(false)} footer={<button className="primary" onClick={()=>{setOffer(false);document.querySelector("#classes")?.scrollIntoView()}}>选择班级</button>}>
       <div className="gift-intro"><img src="/gift.webp" alt="" width="98" height="98"/><b>赠送 1 次价值 250 元的正课</b></div>
       <p className="readable">活动截至 <b>{OFFER_DATE}</b>。请在截止时间内完成报名并缴费。戴老师核对实际到账时间后，可在“我的报名”中查看赠课资格。</p>

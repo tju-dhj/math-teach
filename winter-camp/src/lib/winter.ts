@@ -15,7 +15,11 @@ export type Course = {
   visible: boolean; revision: number; taken: number; poster: string | null;
 };
 export type Studio = { mode: Mode; payment: string; contact: string; revision: number };
-export type Catalog = { studio: Studio; courses: Course[]; faculty: import("./faculty").Instructor[]; now: number };
+export type Hosting = "shanghai" | "singapore" | "local";
+export const hostingLabel: Record<Hosting,string> = {
+  shanghai:"腾讯云上海服务器", singapore:"Railway 新加坡服务器", local:"本地测试服务器"
+};
+export type Catalog = { studio: Studio; courses: Course[]; faculty: import("./faculty").Instructor[]; now: number; hosting: Hosting };
 export type Booking = {
   code: string; student: string; mobile: string; courseId: string; fee: number | null;
   created: number; cancelled: number | null; paid: number | null; revision: number;
