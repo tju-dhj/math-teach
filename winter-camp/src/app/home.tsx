@@ -18,9 +18,8 @@ function Offer({click,expired}:{click:()=>void;expired:boolean}){
     <span>报名并缴费，1 月 10 日 23:59 截止</span><strong>赠 1 次价值 250 元的正课</strong><ChevronRight size={18}/>
   </button>
 }
-function Status({course:c}:{course:Course}){
-  const available=MAX_SEATS-c.taken;
-  return <span className={"seats"+(available<=0?" full":available<=3?" few":"")}><UsersRound size={17}/>{available>0?<>剩余 <b>{available}</b> 个名额</>:"名额已满"}</span>;
+function ClassType(){
+  return <span className="seats"><UsersRound size={17}/>小班制</span>;
 }
 export default function Home({initial}:{initial:Catalog}){
   const [data,setData]=useState(initial),[warning,setWarning]=useState("");
@@ -84,7 +83,7 @@ export default function Home({initial}:{initial:Catalog}){
   const rate=filtered.length>0&&filtered.every(c=>campRate(c))?filtered[0]:undefined;
   const noticeItems=[
     ...(isCamp?[["哪几天上课？","年前共 8 讲，1 月 23 日至 26 日、28 日至 31 日上课，1 月 27 日休息。年后共 5 讲，2 月 14 日至 16 日、18 日至 19 日上课，2 月 17 日休息。点击“课程详情”可查看每一讲的主题与时间。"]]:[]),
-    ["怎样锁定名额？","每班限 12 人。选择班级，核对课程时间，填写学生姓名或昵称和家长手机号，提交成功即锁定 1 个名额。满班后停止报名。"],
+    ["怎样锁定名额？","课程采用小班制。选择班级，核对课程时间，填写学生姓名或昵称和家长手机号，提交成功即锁定 1 个名额。满班后停止报名。"],
     ["怎样领取早鸟赠课？",(expired?"本次早鸟赠课活动已结束。":"活动截至 "+OFFER_DATE+"。在此之前完成报名并缴费，可获赠 1 次价值 250 元的正课。赠课资格按实际到账时间确认，单独锁定名额不计入。")],
     ["如何查看、取消或更改报名？","本机报名可在“我的报名”查看，换设备后请用报名编号和家长手机号查询。未缴费可自行取消并释放名额，已缴费或需换班请联系戴老师。"],
     ["报名信息会如何使用？","请由家长或监护人填写，学生可用昵称。姓名或昵称及家长手机号加密保存在"+hostingLabel[data.hosting]+"，仅供工作室管理员核对报名、确认缴费和发送上课通知。如需更正或删除信息，请联系戴老师。"],
@@ -108,7 +107,7 @@ export default function Home({initial}:{initial:Catalog}){
           <div className="cover-text">
             <div className="location"><Snowflake size={18}/>2027 · 上海嘉定<Snowflake size={18}/></div>
             <h1>{subject==="数学"?<>寒假数学思维<span>冬令营</span></>:<>{subject}课程<span>{listed.length?"招生报名":"待公布"}</span></>}</h1>
-            <p>{subject==="数学"&&isCamp?"六至八年级  ·  13 讲  ·  每讲 2 小时":listed.length?"每班限 12 人，提前锁定名额":"师资与招生信息陆续更新"}</p>
+            <p>{subject==="数学"&&isCamp?"六至八年级  ·  13 讲  ·  每讲 2 小时":listed.length?"小班制":"师资与招生信息陆续更新"}</p>
             <div className="cover-actions">
               <a className="primary" href="#classes" onClick={()=>{if(!listed.length)pick("数学");else setView("cards")}}>{listed.length?"选课报名":"查看数学班"}<ArrowRight size={18}/></a>
               <a className="cover-link" href="#faculty"><GraduationCap size={18}/>师资介绍</a>
@@ -122,7 +121,7 @@ export default function Home({initial}:{initial:Catalog}){
         <div className="choose-line">
           <SubjectBar courses={courses} pick={pick} subject={subject}/>
           {listed.length>0&&<span className={"sample-flag"+(!preview&&!paused?" live-now":"")} role="status">
-            <BadgeCheck size={16}/>{preview?"课表示例，暂未开放正式报名":paused?"已暂停报名":listed.every(c=>endOfCourse(c)<=data.now)?"课程已结束":listed.every(c=>c.taken>=MAX_SEATS)?"全部满班":"开放报名 · 每班 12 人"}
+            <BadgeCheck size={16}/>{preview?"课表示例，暂未开放正式报名":paused?"已暂停报名":listed.every(c=>endOfCourse(c)<=data.now)?"课程已结束":listed.every(c=>c.taken>=MAX_SEATS)?"全部满班":"开放报名 · 小班制"}
           </span>}
         </div>
         {warning&&<Notice>{warning}<button className="link" onClick={()=>void refresh()}>刷新</button></Notice>}
@@ -141,23 +140,23 @@ export default function Home({initial}:{initial:Catalog}){
             const period=Number(c.start.slice(0,2))<12?"上午班":Number(c.start.slice(0,2))>=18?"晚间班":"下午班";
             return <article className={"course tone-"+art(c)} key={c.id}>
               <button className="course-top" onClick={()=>open(c,false)} aria-label={"查看"+c.name+"的课程安排"}>
-                <div><h3>{label.title}</h3><span className="subject-label">{label.level||period}{c.lessons.length>0&&<> · {c.lessons.length} 讲</>}<span className="small-cap"> · 限 {MAX_SEATS} 人</span></span></div>
+                <div><h3>{label.title}</h3><span className="subject-label">{label.level||period}{c.lessons.length>0&&<> · {c.lessons.length} 讲</>}</span></div>
                 <Artwork course={c}/>
               </button>
               <div className="course-body">
                 <p className="time"><Clock3 size={18}/>{hours(c)}{irregular(c)&&<small>常规</small>}</p>
                 <p className="date"><CalendarDays size={17}/>{dateRange(c)}</p>
-                <div className="seat-line"><Status course={c}/>{c.price!==null&&<span className="fee">{campRate(c)?priceText(PER_LESSON)+" / 次":priceText(c.price)}</span>}</div>
+                <div className="seat-line"><ClassType/>{c.price!==null&&<span className="fee">{campRate(c)?priceText(PER_LESSON)+" / 次":priceText(c.price)}</span>}</div>
                 {courseActions(c)}
               </div>
             </article>
           })}</div>:
           <div className="timetable">
-            <div className="tt-row tt-head"><span>上课时段</span><span>班级</span><span>{pickDay?"本讲内容":"上课日期"}</span><span>剩余名额</span><span>选课</span></div>
+            <div className="tt-row tt-head"><span>上课时段</span><span>班级</span><span>{pickDay?"本讲内容":"上课日期"}</span><span>班型</span><span>选课</span></div>
             {rows.map(({c,lesson},i)=><div className={"tt-row tone-"+art(c)} key={c.id+i}>
               <span className="tt-time">{hours(c,lesson)}</span><button className="tt-name" onClick={()=>open(c,false)}><Artwork course={c}/><span>{courseLabel(c.name).title}{courseLabel(c.name).level&&<em>{courseLabel(c.name).level}</em>}</span></button>
               <span className={lesson?"tt-day":"tt-day tt-dates"}>{lesson?lesson.title||"内容待公布":dateRange(c)}{!lesson&&irregular(c)&&" · 部分时段有调整"}</span>
-              <Status course={c}/>{courseActions(c)}
+              <ClassType/>{courseActions(c)}
             </div>)}
           </div>}
         </>}

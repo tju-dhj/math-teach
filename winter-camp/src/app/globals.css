@@ -94,8 +94,6 @@ button:active:not(:disabled){transform:scale(.98)}
 .date,.seats{font-size:.93rem;color:#4d657e}
 .date{margin-top:11px;gap:8px;flex-wrap:wrap}
 .seat-line{margin-top:11px;flex-wrap:wrap;gap:5px}
-.seats b{color:var(--blue);margin-inline:-5px;font-weight:750;font-size:1.03rem}
-.seats.full,.seats.few b{color:#c85023}
 .fee{font-weight:700;color:#194e94}
 .course-actions{gap:8px}
 .course-body .course-actions{padding-top:18px;margin-top:16px;border-top:1px solid #e9eff6}
@@ -261,7 +259,6 @@ details[open]>summary svg:last-of-type,.flipped{transform:rotate(180deg)}
   .seat-line{flex-wrap:nowrap}
   .seats{font-size:.84rem;gap:7px}
   .seats svg{display:none}
-  .seats b{margin-inline:-3px}
   .section-head{align-items:flex-start}
   .heading{align-items:flex-start}
   .sample-flag{max-width:150px}

@@ -276,7 +276,7 @@ async function reserve(input:unknown) {
   if(result) return masked(result);
   const duplicate=await db().prepare("SELECT 1 FROM bookings WHERE course_id=? AND student_key=? AND mobile_tag=? AND cancelled IS NULL").bind(r.courseId,nameTag,phoneTag).first();
   if(duplicate) return bad("这位同学已经报名该班，请在“我的报名”查询，或联系戴老师。",409);
-  if((await single(r.courseId)).taken>=12) bad("该班 12 个名额已满，请选择其他班级。",409);
+  if((await single(r.courseId)).taken>=12) bad("该班名额已满，请选择其他班级。",409);
   return bad("当前无法锁定，报名状态或课程信息已更新，请刷新后查看。",409);
 }
 export async function handle(request:Request, body: Record<string,unknown>,file?:File) {

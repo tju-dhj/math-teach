@@ -24,7 +24,7 @@ export function ClassCalendar({courses,all,grade,subject,clearGrade,open,now,stu
     requestAnimationFrame(()=>document.getElementById("calendar")?.scrollIntoView({behavior:"instant"}));
   }
   const isCalendar=image==="calendar";
-  const file=isCalendar?"/studio/calendar-2027.png":"/studio/flyer-2027.png";
+  const file=(isCalendar?"/studio/calendar-2027.png":"/studio/flyer-2027.png")+"?v=small-class-2027";
   const scope=grade==="全部"?"全部年级":grade;
   return <section className="wrap showcase camp-calendar" id="calendar" aria-labelledby="calendar-title">
     <div className="showcase-title calendar-heading">

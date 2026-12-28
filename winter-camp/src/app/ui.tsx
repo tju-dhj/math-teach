@@ -2,7 +2,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { ContactRound, Atom, FlaskConical, X, CalendarPlus, Clock3, CalendarDays, MapPin, CircleDollarSign, UsersRound, BookOpenText, Check, Copy, LoaderCircle, AlertCircle, ChevronDown, Download, Image as ImageIcon } from "lucide-react";
-import { art, campRate, PER_LESSON, twoHourLessons, wechatId, courseLabel, hasWinterDates, dateLabel, dateRange, hours, irregular, MAX_SEATS, downloadImage, posterFull, posterURL, priceText, publicError } from "@/lib/winter";
+import { art, campRate, PER_LESSON, twoHourLessons, wechatId, courseLabel, hasWinterDates, dateLabel, dateRange, hours, irregular, downloadImage, posterFull, posterURL, priceText, publicError } from "@/lib/winter";
 import type { Course, Studio } from "@/lib/winter";
 import { CourseCalendar } from "./months";
 
@@ -140,7 +140,7 @@ export function Facts({course:c,fee=c.price}:{course:Course;fee?:number|null}) {
       <p><CalendarDays/>{dateRange(c)}{c.lessons.length>0 && <strong>共 {c.lessons.length} 讲{regularTwo?" · 每讲 2 小时":""}</strong>}</p>
       <p><MapPin/>{c.location||"上课地点待公布"}</p>
       <p><CircleDollarSign/>{campRate(c,fee)?"全程 ":""}{priceText(fee)}{fee!==null&&fee>0?" / 人":""}</p>
-      <p><UsersRound/>每班限 {MAX_SEATS} 人</p>
+      <p><UsersRound/>小班制</p>
     </div>
     <CampSummary course={c}/>
   </>;

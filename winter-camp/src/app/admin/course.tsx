@@ -75,7 +75,7 @@ export default function EditCourse({course,studio,close,send,busy,serverError}:P
     </>}>
     <p>移除“{row.name}”后，家长将无法再看到此班。已有报名记录的班级只能隐藏。</p><Notice>{serverError}</Notice>
   </Sheet>
-  return <Sheet title={course.name||"新增班级"} label="每班限 12 人 · 所有时间均为北京时间" wide busy={busy} close={close}
+  return <Sheet title={course.name||"新增班级"} label="小班制 · 所有时间均为北京时间" wide busy={busy} close={close}
     footer={<div className="edit-foot">
       {(error||serverError)&&<Notice>{error||serverError}</Notice>}
       {check&&<p className="rehearsal"><Info size={17}/>将立即更新家长端。{course.taken?"请另行通知已报名家庭，原报名学费会保留。":"请核对时段和费用。"}</p>}

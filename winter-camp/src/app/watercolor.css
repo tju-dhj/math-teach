@@ -68,8 +68,7 @@ body{background:#fafbf9}
 .tone-3{--pastel:#ffe4b7;--pale:#fff5e4;--accent:#965116}
 .tone-4{--pastel:#d8ebfe;--pale:#f0f8ff;--accent:#275589}
 .tone-5{--pastel:#cef2e6;--pale:#eef9f7;--accent:#1f7069}
-.seats b{color:#107060}
-.seats.few b,.seats.full{color:#aa4b17}
+.seats{color:#107060;font-weight:600}
 .fee{color:#17446b}
 .pending,.await-teacher{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;padding:38px 18px;color:var(--copy)}
 .pending{margin-top:20px;background:#ebf3fb;border:1px solid #dce7ef;border-radius:18px}
@@ -281,6 +280,4 @@ body{background:#fafbf9}
 @media(max-width:570px){.location svg:first-child{visibility:hidden}.cover-text .location{padding-top:.6vw}}
 @media(max-width:367px){.cover-text .location{padding-top:1vw;padding-left:5%}.course-body:has(.fee) .date{font-size:.81rem}}
 .sr-title{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.small-cap{display:none}
-@media(max-width:570px){.small-cap{display:inline}}
 @media(max-width:367px){.subject-label{font-size:.82rem}}

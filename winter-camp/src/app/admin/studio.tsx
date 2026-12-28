@@ -32,7 +32,7 @@ function Settings({studio,active,hasBookings,close,send,busy,serverError}:Action
     <div className="mode-set">
       {(["preview","paused","live"] as Mode[]).map(m=><label key={m} className={"option-box"+(m===s.mode?" chosen":"")}>
         <input type="radio" name="mode" checked={m===s.mode} disabled={m==="preview"&&hasBookings} onChange={()=>patch({mode:m})}/>
-        <span><b>{modeNames[m]}</b><small>{m==="preview"?"展示示例课表，可模拟报名，不保存家长资料。":m==="paused"?"展示已选班级，保留记录查询，暂不接受新报名。":"开放真实报名。每个班级最多可锁定 12 人。"}</small></span>
+        <span><b>{modeNames[m]}</b><small>{m==="preview"?"展示示例课表，可模拟报名，不保存家长资料。":m==="paused"?"展示已选班级，保留记录查询，暂不接受新报名。":"开放小班制报名，满班后自动停止锁位。"}</small></span>
       </label>)}
     </div>
     {s.mode!=="preview"&&<p className="rehearsal"><Info size={16}/>{active.length?"展示班级　"+active.map(c=>c.name).join("、"):"暂无展示班级。请先编辑并勾选“展示这个班级”。"}</p>}

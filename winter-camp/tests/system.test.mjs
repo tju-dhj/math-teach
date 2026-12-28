@@ -80,6 +80,10 @@ test("camp API on isolated temporary storage",async t=>{
   assert.match(html,/寒假数学思维冬令营/);
   assert.doesNotMatch(html,/chatgpt|jinshuju|jsjform|googleapis/i);
   assert(!html.includes(password)&&!html.includes(dataKey));
+  const publicCopy=html.replace(/<[^>]*>/g,"");
+  assert.match(publicCopy,/小班制/);
+  assert.doesNotMatch(html,/每班限\s*\d|限\s*12\s*人|每班\s*12\s*人/);
+  assert.doesNotMatch(publicCopy,/剩余\s*\d+\s*个名额/);
   assert.equal((await get("/admin")).status,200);
   const pub=await catalog();
   assert.equal(pub.studio.mode,"paused");
@@ -191,6 +195,10 @@ test("camp API on isolated temporary storage",async t=>{
   assert.equal(results.filter(r=>r.status===200).length,11);
   assert.equal(results.filter(r=>r.status===409&&r.body.error.includes("已满")).length,9);
   assert.deepEqual((await catalog()).courses.map(c=>c.taken),[12,0,0,0]);
+  assert(results.filter(r=>r.status===409).every(r=>!r.body.error.includes("12")));
+  const fullPage=(await (await get("/")).text()).replace(/<[^>]*>/g,"");
+  assert.match(fullPage,/已满班/);
+  assert.doesNotMatch(fullPage,/剩余\s*\d+\s*个名额/);
   const now=await post(dash,teacher);
   assert.equal(now.body.bookings.length,12);
   assert(now.body.bookings.some(b=>b.code===code&&b.student===first.student&&b.mobile===first.mobile));
