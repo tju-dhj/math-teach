@@ -27,7 +27,7 @@ export default function Teacher({signedIn,showFiling}:{signedIn:boolean;showFili
     {signedIn?<><Notice>{error}</Notice><StudioPanel/></>:<main className="auth-card">
       <span className="auth-icon"><ShieldCheck size={32}/></span>
       <h1>老师管理</h1>
-      <p>核对报名、记录到账时间和查看赠课资格</p>
+      <p>核对报名、记录到账时间和查看数学赠课资格</p>
       <form onSubmit={authenticate} className="teacher-form">
         <label>管理口令
           <input type="password" autoComplete="current-password" name="password" required maxLength={128}

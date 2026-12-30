@@ -2,7 +2,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { ContactRound, Atom, FlaskConical, X, CalendarPlus, Clock3, CalendarDays, MapPin, CircleDollarSign, UsersRound, BookOpenText, Check, Copy, LoaderCircle, AlertCircle, ChevronDown, Download, Image as ImageIcon } from "lucide-react";
-import { art, campRate, PER_LESSON, twoHourLessons, wechatId, courseLabel, hasWinterDates, dateLabel, dateRange, hours, irregular, downloadImage, posterFull, posterURL, priceText, publicError } from "@/lib/winter";
+import { art, campRate, PER_LESSON, twoHourLessons, wechatId, courseLabel, hasWinterDates, hasScienceDates, dateLabel, dateRange, hours, irregular, downloadImage, posterFull, posterURL, priceText, publicError } from "@/lib/winter";
 import type { Course, Studio } from "@/lib/winter";
 import { CourseCalendar } from "./months";
 
@@ -127,6 +127,10 @@ export function CourseStrip({course:c}:{course:Course}) {
     <span><Clock3 size={17}/>{hours(c)}{irregular(c)?"（常规）":""}</span></div><Artwork course={c}/></div>
 }
 export function CampSummary({course:c}:{course:Course}) {
+  if(hasScienceDates(c))return <div className="camp-dates" aria-label="实际上课日期">
+    <p><b>年前 7 讲</b><span>1 月 23–26 日、28–30 日</span></p>
+    <p><b>年后 3 讲</b><span>2 月 16 日、18–19 日</span></p>
+  </div>;
   if(!hasWinterDates(c))return null;
   return <div className="camp-dates" aria-label="实际上课日期">
     <p><b>年前 8 讲</b><span>1 月 23–26 日、28–31 日</span></p>
@@ -156,21 +160,22 @@ function LessonList({course:c,from=0,until=c.lessons.length}:{course:Course;from
 }
 export function Syllabus({course:c}:{course:Course}) {
   const [poster,show]=useState(false);
+  const split=hasScienceDates(c)?7:hasWinterDates(c)?8:0;
   return <section className="syllabus"><h3><BookOpenText size={20}/>课程介绍</h3>
     <p className="readable">{c.intro||(c.poster?"请展开下方海报查看课程安排。":c.lessons.length?"逐讲安排见下方课表。":"课程大纲待公布。")}</p>
     {c.poster && <>
-      <button type="button" className="poster-handle" aria-expanded={poster} onClick={()=>show(!poster)}><ImageIcon size={18}/>{poster?"收起":"查看"}{c.grade}课程海报<ChevronDown className={poster?"flipped":""} size={17}/></button>
-      {poster&&<div className="poster"><a target="_blank" rel="noreferrer" href={posterFull(c.poster)}><img decoding="async" src={posterURL(c.poster)} alt={c.name+"课程介绍海报"}/><span>打开原图，长按保存</span></a><a className="ghost download-grade" href={downloadImage(posterFull(c.poster))} download><Download size={16}/>下载{c.grade}海报</a></div>}</>}
+      <button type="button" className="poster-handle" aria-expanded={poster} onClick={()=>show(!poster)}><ImageIcon size={18}/>{poster?"收起":"查看"}{c.grade}{c.subject}课程海报<ChevronDown className={poster?"flipped":""} size={17}/></button>
+      {poster&&<div className="poster"><a target="_blank" rel="noreferrer" href={posterFull(c.poster)}><img decoding="async" src={posterURL(c.poster)} alt={c.name+"课程介绍海报"}/><span>打开原图，长按保存</span></a><a className="ghost download-grade" href={downloadImage(posterFull(c.poster))} download><Download size={16}/>下载{c.grade}{c.subject}海报</a></div>}</>}
     {c.lessons.length>0&&<>
       <CourseCalendar course={c}/>
       <div className="program-head"><h3><CalendarDays size={20}/>课程安排</h3>
         {c.visible&&c.lessons.every(l=>l.date)&&<a className="link" download href={"/api/calendar?course="+encodeURIComponent(c.id)+"&v="+c.revision} aria-label={"下载"+c.name+"的日历文件（ICS）"}><CalendarPlus size={17}/>下载日历</a>}
       </div>
-      {hasWinterDates(c)?<>
-        <h4 className="part-heading">年前 8 讲<span>1 月 27 日休息</span></h4>
-        <LessonList course={c} until={8}/>
-        <h4 className="part-heading spring">年后 5 讲<span>2 月 17 日休息</span></h4>
-        <LessonList course={c} from={8}/>
+      {split>0?<>
+        <h4 className="part-heading">年前 {split} 讲<span>1 月 27 日休息</span></h4>
+        <LessonList course={c} until={split}/>
+        <h4 className="part-heading spring">年后 {c.lessons.length-split} 讲<span>2 月 17 日休息</span></h4>
+        <LessonList course={c} from={split}/>
       </>:<LessonList course={c}/>}
     </>}
   </section>

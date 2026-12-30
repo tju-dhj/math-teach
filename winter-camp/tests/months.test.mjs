@@ -29,6 +29,33 @@ test("mark exactly 13 class dates, with all grade groups and the post-holiday re
   assert.equal(months.matchesCamp(camp.samples),true);
   assert.equal(months.matchesCamp(camp.samples.slice(1)),false);
 });
+test("physics and chemistry align with the first seven and the last three maths meetings",()=>{
+  const dates=[..."23 24 25 26 28 29 30".split(" ").map(n=>"2027-01-"+n),...["16","18","19"].map(n=>"2027-02-"+n)];
+  assert.deepEqual(camp.scienceDates,dates);
+  const science=["化学","物理"].map((subject,i)=>({
+    ...camp.samples[i],id:camp.subjectLinks[subject]+"-8",name:"八年级"+subject,grade:"八年级",subject,poster:null,
+    lessons:dates.map((date,j)=>({date,title:subject+(j+1)})),price:250000
+  }));
+  const s=months.buildSchedule(science);
+  assert(s.winter && s.science);
+  assert.deepEqual(s.months.map(m=>m.count),[7,3]);
+  assert.deepEqual(s.byDay.get("2027-02-16").map(x=>[x.number,x.course.subject]),[[8,"化学"],[8,"物理"]]);
+  assert(!months.matchesCamp(science));
+  for (const c of science) {
+    assert.equal(camp.subjectFromLink(camp.subjectLinks[c.subject]),c.subject);
+    assert(camp.campRate(c));
+    assert(!camp.campRate(c,325000));
+    assert(!camp.campRate({...c,start:"08:15"}));
+    assert(!camp.hasWinterDates(c));
+    assert(!camp.offersGift(c.subject));
+    const changed=structuredClone(c);
+    changed.lessons[6].date="2027-01-31";
+    assert(!months.buildSchedule([changed]).winter);
+  }
+  assert.equal(camp.subjectFromLink("invalid"),"数学");
+  assert.equal(camp.subjectFromLink(null),"数学");
+  assert(!months.buildSchedule([...science,...camp.samples]).winter);
+});
 test("edits do not leave misleading break labels, duplicate dates, or stale printed times",()=>{
   const modified=structuredClone(camp.samples);
   modified[3].lessons[0].start="07:05";

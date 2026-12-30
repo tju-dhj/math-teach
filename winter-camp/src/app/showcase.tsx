@@ -1,12 +1,44 @@
 import { useState } from "react";
 import {
   ArrowRight, Atom, ChevronRight, Download, ExternalLink, FileText, FlaskConical,
-  Ruler, UserRound, ZoomIn, ZoomOut
+  Ruler, ZoomIn, ZoomOut
 } from "lucide-react";
 import { downloadImage, isBundledPoster, posterFull, posterURL, SUBJECTS } from "@/lib/winter";
 import type { Course, Subject } from "@/lib/winter";
 import { portrait, RESUME, type Instructor } from "@/lib/faculty";
 import { Sheet, TeacherContact } from "./ui";
+
+// Use an illustrated subject plate until a teacher provides their own portrait.
+function SubjectPlate({subject}:{subject:Subject}){
+  return <svg className="subject-plate" role="img" aria-label={subject+"课堂插画"} viewBox="0 0 160 190" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+    <circle cx="80" cy="94" r="67" stroke="#fff" strokeDasharray="2 6"/>
+    <path d="M114 41v12m-6-6h12M31 72v9m-4-4h8" stroke="#d58023" strokeWidth="2.8"/>
+    <path d="M28 151q39-5 104-1m-87 5 47-1" strokeOpacity=".3"/>
+    {subject==="物理"?<>
+      <path d="M41 145 74 53l43 88" strokeDasharray="4 5" strokeOpacity=".5"/>
+      <path d="M74 53v78m0-78 53 58M36 52q34-2 76 0M66 45v5m8-5v5m8-5v5" />
+      <path d="M23 111 74 53M24 124q48 47 105-2m-8-1 10-1-2 11" strokeDasharray="3 4"/>
+      <circle cx="74" cy="53" r="4" fill="#e79b34"/>
+      <circle cx="74" cy="131" r="10" fill="#fff"/>
+      <circle cx="23" cy="111" r="10" fill="#a7d1eb"/>
+      <circle cx="127" cy="111" r="10" fill="#ffcc70"/>
+      <path d="M122 109q2-5 6-4" stroke="white"/>
+    </>:<>
+      <path d="M55 73v24l-23 37q-5 9 6 10h55q10-1 5-10L75 97V73" fill="white"/>
+      <rect x="50" y="66" width="30" height="7" rx="3" fill="#fff"/>
+      <path d="M48 116q9-5 18 0t16-1l14 22q1 4-6 4H39q-5 0-4-4Z" fill="#86d4ca" stroke="none"/>
+      <path d="m51 104 8 0m-12 7h6m-10 7h9"/>
+      <path d="M108 94v41a8 8 0 0 0 16 0V94m-19 0h22" fill="#fff"/>
+      <path d="M112 117h8v19a4 4 0 0 1-8 0Z" fill="#f4b754" stroke="none"/>
+      <path d="M85 48l15 16 17-11"/>
+      <circle cx="100" cy="64" r="9" fill="#ffc777"/>
+      <circle cx="85" cy="48" r="6" fill="#fff"/>
+      <circle cx="117" cy="53" r="6" fill="#fff"/>
+      <circle cx="64" cy="90" r="4"/><circle cx="69" cy="109" r="3"/>
+      <circle cx="76" cy="128" r="4" fill="white" stroke="none"/>
+    </>}
+  </svg>;
+}
 
 const symbols={"数学":Ruler,"物理":Atom,"化学":FlaskConical};
 export function SubjectBar({subject,pick,courses}:{subject:Subject;pick:(value:Subject)=>void;courses:Course[]}){
@@ -90,8 +122,8 @@ export function Faculty({faculty,subject,pick,hasClass}:{faculty:Instructor[];su
         })}
       </div>
       {p?<article className="teacher-bio" key={current}>
-        <div className="portrait">
-          {portrait(p)?<img loading="lazy" src={portrait(p)} width={520} height={728} alt={p.name+(isDai?"卡通头像":"头像")}/>:<UserRound size={80}/>}
+        <div className={"portrait"+(portrait(p)?"":current==="物理"?" tone-4":" tone-5")}>
+          {portrait(p)?<img loading="lazy" src={portrait(p)} width={520} height={728} alt={p.name+(isDai?"卡通头像":"头像")}/>:<SubjectPlate subject={current}/>}
         </div>
         <div className="profile">
           <div className="profile-name"><h3>{p.name}</h3><span>{isDai?"工作室创始人 · ":""}{p.subject}教师</span></div>

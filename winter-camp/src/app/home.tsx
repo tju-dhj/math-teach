@@ -1,9 +1,9 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { BookOpen, CalendarDays, ClipboardList, Clock3, Gift, LayoutGrid, List, Snowflake, UsersRound, ChevronDown, Info, ContactRound, BadgeCheck, GraduationCap, ArrowRight, ChevronRight } from "lucide-react";
-import { art, campRate, PER_LESSON, courseLabel, hasWinterDates, dateLabel, dateRange, endOfCourse, GIFT_END, hours, irregular, MAX_SEATS, OFFER_DATE, priceText, STUDIO } from "@/lib/winter";
+import { art, campRate, hasScienceDates, offersGift, pageTitle, subjectLinks, PER_LESSON, courseLabel, hasWinterDates, dateLabel, dateRange, endOfCourse, GIFT_END, hours, irregular, MAX_SEATS, OFFER_DATE, priceText, STUDIO } from "@/lib/winter";
 import type {Catalog, Course, Slip, Lesson, Subject} from "@/lib/winter";
-import { api, Artwork, Brand, Drop, FeeInfo, Notice, Sheet, TeacherContact } from "./ui";
+import { api, Artwork, CampSummary, Brand, Drop, FeeInfo, Notice, Sheet, TeacherContact } from "./ui";
 import { Faculty, Pending, PosterView, SubjectBar } from "./showcase";
 import { Enrollment, MyBookings, readDemo, saveDemo } from "./parent";
 import { ClassCalendar } from "./class-calendar";
@@ -13,18 +13,19 @@ import Filing from "./filing";
 
 function Offer({click,expired}:{click:()=>void;expired:boolean}){
   if(expired)return null;
-  return <button className="early-strip" onClick={click} aria-label="查看早鸟赠课说明">
-    <Gift size={21}/><b>早鸟礼</b>
+  return <button className="early-strip" onClick={click} aria-label="查看数学早鸟赠课说明">
+    <Gift size={21}/><b>数学早鸟礼</b>
     <span>报名并缴费，1 月 10 日 23:59 截止</span><strong>赠 1 次价值 250 元的正课</strong><ChevronRight size={18}/>
   </button>
 }
 function ClassType(){
   return <span className="seats"><UsersRound size={17}/>小班制</span>;
 }
-export default function Home({initial}:{initial:Catalog}){
+export default function Home({initial,initialSubject="数学"}:{initial:Catalog;initialSubject?:Subject}){
   const [data,setData]=useState(initial),[warning,setWarning]=useState("");
-  const [grade,setGrade]=useState("全部"),[subject,setSubject]=useState<Subject>("数学"),[view,setView]=useState<"cards"|"timetable">("cards"),[day,setDay]=useState("");
+  const [grade,setGrade]=useState("全部"),[subject,setSubject]=useState<Subject>(initialSubject),[view,setView]=useState<"cards"|"timetable">("cards"),[day,setDay]=useState("");
   const [selected,select]=useState<Course|null>(null),[signing,sign]=useState(false),[mine,setMine]=useState(false),[offer,setOffer]=useState(false);
+  const [facultyKey,resetFaculty]=useState(0);
   const [poster,setPoster]=useState<Course|null>(null);
   const [demo,setDemo]=useState<Slip[]>([]),[nav,setNav]=useState("classes");
   const preview=data.studio.mode==="preview",paused=data.studio.mode==="paused", expired=data.now>=GIFT_END;
@@ -70,7 +71,14 @@ export default function Home({initial}:{initial:Catalog}){
     const c=withCurrentPoster(course,data.courses,data.studio.contact);
     return preview?{...c,taken:demo.filter(b=>b.courseId===c.id&&!b.cancelled).length}:c;
   }),[data,preview,demo]);
-  function pick(s:Subject){setSubject(s);setGrade("全部");setDay("");setView("cards")}
+  function pick(s:Subject){
+    resetFaculty(n=>n+1);setSubject(s);setGrade("全部");setDay("");setView("cards");setOffer(false);
+    // Shared URLs select the same subject during server rendering and hydration.
+    const url=new URL(window.location.href);
+    if(subjectLinks[s])url.searchParams.set("subject",subjectLinks[s]);else url.searchParams.delete("subject");
+    window.history.replaceState(window.history.state,"",url);
+    document.title=pageTitle(s);
+  }
   const listed=courses.filter(c=>c.subject===subject);
   const grades=Array.from(new Set(listed.map(c=>c.grade)));
   const cleanGrade=grades.includes(grade)?grade:"全部";
@@ -79,12 +87,17 @@ export default function Home({initial}:{initial:Catalog}){
   const pickDay=days.includes(day)?day:"";
   const rows=filtered.flatMap<{c:Course;lesson?:Lesson}>(c=>pickDay?c.lessons.filter(l=>l.date===pickDay).map(l=>({c,lesson:l})): [{c,lesson:undefined}])
      .sort((a,b)=>hours(a.c,a.lesson).localeCompare(hours(b.c,b.lesson)));
-  const isCamp=listed.length>0&&listed.every(hasWinterDates);
+  const isCamp=subject==="数学"&&listed.length>0&&listed.every(hasWinterDates);
+  const isScience=listed.length>0&&listed.every(hasScienceDates);
+  const science=isScience&&filtered.length===1?filtered[0]:null;
+  const instructor=data.faculty.find(f=>f.subject===subject);
+  const gift=offersGift(subject);
   const rate=filtered.length>0&&filtered.every(c=>campRate(c))?filtered[0]:undefined;
   const noticeItems=[
+    ...(isScience?[["哪几天上课？","年前 7 讲，1 月 23–26 日、28–30 日。年后 3 讲，2 月 16 日、18–19 日。日历上圈出的日期有课。"]]:[]),
     ...(isCamp?[["哪几天上课？","年前共 8 讲，1 月 23 日至 26 日、28 日至 31 日上课，1 月 27 日休息。年后共 5 讲，2 月 14 日至 16 日、18 日至 19 日上课，2 月 17 日休息。点击“课程详情”可查看每一讲的主题与时间。"]]:[]),
     ["怎样锁定名额？","课程采用小班制。选择班级，核对课程时间，填写学生姓名或昵称和家长手机号，提交成功即锁定 1 个名额。满班后停止报名。"],
-    ["怎样领取早鸟赠课？",(expired?"本次早鸟赠课活动已结束。":"活动截至 "+OFFER_DATE+"。在此之前完成报名并缴费，可获赠 1 次价值 250 元的正课。赠课资格按实际到账时间确认，单独锁定名额不计入。")],
+    ...(gift?[["怎样领取数学早鸟赠课？",(expired?"本次早鸟赠课活动已结束。":"活动截至 "+OFFER_DATE+"。在此之前完成报名并缴费，可获赠 1 次价值 250 元的正课。赠课资格按实际到账时间确认，单独锁定名额不计入。")]]:[]),
     ["如何查看、取消或更改报名？","本机报名可在“我的报名”查看，换设备后请用报名编号和家长手机号查询。未缴费可自行取消并释放名额，已缴费或需换班请联系戴老师。"],
     ["报名信息会如何使用？","请由家长或监护人填写，学生可用昵称。姓名或昵称及家长手机号加密保存在"+hostingLabel[data.hosting]+"，仅供工作室管理员核对报名、确认缴费和发送上课通知。如需更正或删除信息，请联系戴老师。"],
   ];
@@ -104,17 +117,18 @@ export default function Home({initial}:{initial:Catalog}){
             <source media="(max-width: 690px)" srcSet="/studio/skyline-mobile.webp"/>
             <img className="landscape-art" src="/studio/skyline.webp" alt="" width={2098} height={749} fetchPriority="high"/>
           </picture>
+          {isScience&&<span className="founder-caption">创始人 · 戴老师</span>}
           <div className="cover-text">
             <div className="location"><Snowflake size={18}/>2027 · 上海嘉定<Snowflake size={18}/></div>
-            <h1>{subject==="数学"?<>寒假数学思维<span>冬令营</span></>:<>{subject}课程<span>{listed.length?"招生报名":"待公布"}</span></>}</h1>
-            <p>{subject==="数学"&&isCamp?"六至八年级  ·  13 讲  ·  每讲 2 小时":listed.length?"小班制":"师资与招生信息陆续更新"}</p>
+            <h1>{subject==="数学"||isScience?<>寒假{subject}思维<span>冬令营</span></>:<>{subject}课程<span>{listed.length?"招生报名":"待公布"}</span></>}</h1>
+            <p>{subject==="数学"&&isCamp?"六至八年级  ·  13 讲  ·  每讲 2 小时":science?[science.grade,science.lessons.length+" 讲",instructor?.name&&instructor.name+"授课"].filter(Boolean).join("  ·  "):listed.length?"小班制":instructor?instructor.name+" · 课程安排待公布":"师资与招生信息陆续更新"}</p>
             <div className="cover-actions">
               <a className="primary" href="#classes" onClick={()=>{if(!listed.length)pick("数学");else setView("cards")}}>{listed.length?"选课报名":"查看数学班"}<ArrowRight size={18}/></a>
-              <a className="cover-link" href="#faculty"><GraduationCap size={18}/>师资介绍</a>
+              <a className="cover-link" href="#faculty" onClick={()=>resetFaculty(n=>n+1)}><GraduationCap size={18}/>师资介绍</a>
             </div>
           </div>
         </div>
-        {listed.length>0&&<Offer expired={expired} click={()=>setOffer(true)}/>}
+        {gift&&listed.length>0&&<Offer expired={expired} click={()=>setOffer(true)}/>}
       </section>
       <section className="wrap classes" id="classes">
         <h2 className="sr-title">选择班级</h2>
@@ -135,7 +149,7 @@ export default function Home({initial}:{initial:Catalog}){
         </div>
         {view==="timetable"&&days.length>0&&<div className="day-picker"><Drop value={pickDay} label="筛选上课日期" change={setDay}><option value="">全部日期</option>{days.map(d=><option value={d} key={d}>{dateLabel(d,true)}</option>)}</Drop></div>}
         {view==="cards"?
-          <div className="course-grid">{filtered.map(c=>{
+          <div className={"course-grid"+(science?" science-grid":"")}>{filtered.map(c=>{
             const label=courseLabel(c.name);
             const period=Number(c.start.slice(0,2))<12?"上午班":Number(c.start.slice(0,2))>=18?"晚间班":"下午班";
             return <article className={"course tone-"+art(c)} key={c.id}>
@@ -150,7 +164,16 @@ export default function Home({initial}:{initial:Catalog}){
                 {courseActions(c)}
               </div>
             </article>
-          })}</div>:
+          })}
+          {science&&<aside className={"science-notes tone-"+art(science)}>
+            <div className="science-heading"><strong><BookOpen size={19}/>{science.grade}{subject}</strong>
+              {instructor&&<a href="#faculty" onClick={()=>resetFaculty(n=>n+1)}>{instructor.name}授课<ChevronRight size={17}/></a>}
+            </div>
+            <p>{science.intro}</p>
+            <CampSummary course={science}/>
+            {rate&&<div className="science-total">每讲 2 小时 · 共 {science.lessons.length} 讲 <strong>合计 {priceText(science.price)}</strong></div>}
+          </aside>}
+          </div>:
           <div className="timetable">
             <div className="tt-row tt-head"><span>上课时段</span><span>班级</span><span>{pickDay?"本讲内容":"上课日期"}</span><span>班型</span><span>选课</span></div>
             {rows.map(({c,lesson},i)=><div className={"tt-row tone-"+art(c)} key={c.id+i}>
@@ -163,11 +186,11 @@ export default function Home({initial}:{initial:Catalog}){
       </section>
       {days.length>0&&<ClassCalendar key={subject+cleanGrade} courses={filtered} all={listed} grade={cleanGrade}
         subject={subject} clearGrade={()=>{setGrade("全部");setDay("")}} open={c=>open(c,false)} now={data.now} studio={data.studio}/>}
-      <Faculty faculty={data.faculty} key={subject} subject={subject} pick={pick} hasClass={s=>courses.some(c=>c.subject===s)}/>
+      <Faculty faculty={data.faculty} key={subject+facultyKey} subject={subject} pick={pick} hasClass={s=>courses.some(c=>c.subject===s)}/>
       <section className="wrap guide" id="guide"><div className="heading"><h2>报名须知</h2></div>
-        <FeeInfo studio={data.studio} course={rate}/>
+        {listed.length>0&&<FeeInfo studio={data.studio} course={rate}/>}
         <div className="guide-rows">
-          {noticeItems.map(([q,a],i)=>{const Icon=(isCamp?[CalendarDays,BadgeCheck,Gift,BookOpen,ContactRound]:[BadgeCheck,Gift,BookOpen,ContactRound])[i];return <details key={q}><summary><Icon size={20}/>{q}<ChevronDown size={19}/></summary><p>{a}</p></details>})}
+          {noticeItems.map(([q,a],i)=>{const Icon=[...(isCamp||isScience?[CalendarDays]:[]),BadgeCheck,...(gift?[Gift]:[]),BookOpen,ContactRound][i];return <details key={q}><summary><Icon size={20}/>{q}<ChevronDown size={19}/></summary><p>{a}</p></details>})}
         </div>
         {!preview&&!data.studio.contact&&<p className="contact"><ContactRound size={20}/>联系方式待公布</p>}
       </section>
@@ -175,7 +198,7 @@ export default function Home({initial}:{initial:Catalog}){
     <footer className="wrap page-end"><span>{STUDIO}</span><a href="/admin"><GraduationCap size={17}/>老师管理</a>
       {data.hosting==="shanghai"&&<Filing/>}
     </footer>
-    {offer&&<Sheet title="早鸟赠课" close={()=>setOffer(false)} footer={<button className="primary" onClick={()=>{setOffer(false);document.querySelector("#classes")?.scrollIntoView()}}>选择班级</button>}>
+    {gift&&offer&&<Sheet title="数学早鸟赠课" close={()=>setOffer(false)} footer={<button className="primary" onClick={()=>{setOffer(false);document.querySelector("#classes")?.scrollIntoView()}}>选择班级</button>}>
       <div className="gift-intro"><img src="/gift.webp" alt="" width="98" height="98"/><b>赠送 1 次价值 250 元的正课</b></div>
       <p className="readable">活动截至 <b>{OFFER_DATE}</b>。请在截止时间内完成报名并缴费。戴老师核对实际到账时间后，可在“我的报名”中查看赠课资格。</p>
       <p className="muted">仅锁定名额还不能获得赠课。{preview?"当前为课表示例，体验报名不会占用正式名额。":"请联系戴老师确认实缴金额和缴费方式。"}</p>

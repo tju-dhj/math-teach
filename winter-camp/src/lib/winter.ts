@@ -37,6 +37,18 @@ export const winterDates = [
   "2027-01-23", "2027-01-24", "2027-01-25", "2027-01-26", "2027-01-28", "2027-01-29", "2027-01-30", "2027-01-31",
   "2027-02-14", "2027-02-15", "2027-02-16", "2027-02-18", "2027-02-19"
 ] as const;
+export const scienceDates = [...winterDates.slice(0,7), ...winterDates.slice(-3)];
+export function hasScienceDates(c:Course) {
+  return (c.subject==="物理" || c.subject==="化学") && c.lessons.length===scienceDates.length &&
+    c.lessons.every((l,i)=>l.date===scienceDates[i]);
+}
+export function subjectFromLink(key:string|null):Subject {
+  return key==="physics"?"物理":key==="chemistry"?"化学":"数学";
+}
+export const subjectLinks:Record<Subject,string>={"数学":"","物理":"physics","化学":"chemistry"};
+export function pageTitle(subject:Subject) {
+  return "2027 寒假"+subject+"思维冬令营报名 · "+STUDIO;
+}
 export const bundledPosters = ["grade-6","grade-7","grade-8"] as const;
 export function isBundledPoster(id:string) { return bundledPosters.some(p=>p===id); }
 export function hasWinterDates(c: Course) {
@@ -113,8 +125,12 @@ export const MAX_POSTER_BYTES = 8*1024*1024;
 export function posterURL(id:string) { return isBundledPoster(id) ? "/courses/"+id+".webp?v=small-class-2027" : "/api/poster/"+encodeURIComponent(id); }
 export function posterFull(id:string){return isBundledPoster(id)?"/courses/"+id+".png?v=small-class-2027":posterURL(id)}
 export function downloadImage(url:string){return url+(url.includes("?")?"&":"?")+"download=1"}
-export function eligible(b: Pick<Booking,"created"|"paid"|"cancelled">) {
-  return b.cancelled === null && b.paid !== null && b.created < GIFT_END && b.paid < GIFT_END;
+// A booking cannot qualify without a known maths course, including in reports and exports.
+export function offersGift(subject:Subject|undefined) {
+  return subject==="数学";
+}
+export function eligible(b: Pick<Booking,"created"|"paid"|"cancelled">, subject:Subject|undefined) {
+  return offersGift(subject) && b.cancelled === null && b.paid !== null && b.created < GIFT_END && b.paid < GIFT_END;
 }
 export function statusLabel(b: Booking) {
   return b.cancelled !== null ? "已取消" : b.paid !== null ? "已缴费" : "已锁定";
@@ -138,7 +154,7 @@ export function twoHourLessons(c:Course) {
   return !irregular(c)&&Date.parse("2027-01-01T"+c.end+":00Z")-Date.parse("2027-01-01T"+c.start+":00Z")===7200000;
 }
 export function campRate(c:Course,fee=c.price){
-  return c.lessons.length===winterDates.length && twoHourLessons(c) && fee===PER_LESSON*c.lessons.length;
+  return (c.lessons.length===winterDates.length || hasScienceDates(c)) && twoHourLessons(c) && fee===PER_LESSON*c.lessons.length;
 }
 export function wechatId(contact:string){
   return contact.trim().match(/^(?:微信号?|VX|WeChat)\s*[：:]?\s*([a-zA-Z][a-zA-Z0-9_-]{5,19})$/i)?.[1]||"";

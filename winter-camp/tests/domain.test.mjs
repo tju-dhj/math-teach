@@ -32,6 +32,12 @@ test("Shanghai pages disclose local storage, display ICP and reject old-origin f
     assert.doesNotMatch(page,/新加坡|railway\.app/i);
     if(path==="/")assert.match(page,/腾讯云上海服务器/);
   }
+  for (const [query,subject] of [["physics","物理"],["chemistry","化学"],["other","数学"]]){
+    const page=await (await get("/?subject="+query)).text();
+    assert(page.includes("<title>2027 寒假"+subject+"思维冬令营报名"));
+    assert(page.includes('"initialSubject":"'+subject+'"'));
+    if(subject!=="数学")assert.doesNotMatch(page,/早鸟|赠课|赠 1 次/);
+  }
   const post=(ip,from)=>get("/api/session",{method:"POST",headers:{"Content-Type":"application/json",Origin:from,"X-Real-IP":ip},body:"{}"});
   assert.equal((await post("192.0.2.1","https://other.invalid")).status,403);
   for(let i=0;i<10;i++)assert.equal((await post("192.0.2.1",origin)).status,401);

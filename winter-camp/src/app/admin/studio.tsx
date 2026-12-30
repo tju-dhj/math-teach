@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { CalendarRange, Check, ClipboardList, CopyPlus, Download, Eye, EyeOff, Gift, Info, Pencil, Plus, RefreshCw, Settings2, UsersRound, WalletCards } from "lucide-react";
 import type { Booking, Course, Dashboard, Mode, Studio } from "@/lib/winter";
-import { art, cnInput, dateRange, eligible, emptyCourse, formatCode, hours, MAX_SEATS, OFFER_DATE, priceText, publicError, stamp, statusLabel } from "@/lib/winter";
+import { art, cnInput, dateRange, eligible, offersGift, emptyCourse, formatCode, hours, MAX_SEATS, OFFER_DATE, priceText, publicError, stamp, statusLabel } from "@/lib/winter";
 import { api, Artwork, Busy, CopyText, Drop, Notice, Sheet } from "../ui";
 import EditCourse from "./course";
 import { FacultyCards, EditFaculty } from "./faculty";
@@ -40,7 +40,7 @@ function Settings({studio,active,hasBookings,close,send,busy,serverError}:Action
       <label>家长联系渠道<input placeholder="戴老师的微信号或工作电话" value={s.contact} maxLength={180} onChange={e=>patch({contact:e.target.value})}/></label>
       <label>缴费说明<textarea placeholder="如 请联系戴老师，提供报名编号，按通知缴费。" rows={4} maxLength={700} value={s.payment} onChange={e=>patch({payment:e.target.value})}/></label>
     </div>
-    <p className="smallprint">以上内容会展示给家长。本站不代收学费，请按实际收款时间确认。活动截至 {OFFER_DATE}，符合条件的报名自动标记赠课。</p>
+    <p className="smallprint">以上内容会展示给家长。本站不代收学费，请按实际收款时间确认。仅数学有赠课，需在 {OFFER_DATE} 前完成报名及缴费。物理、化学均不赠课。</p>
   </Sheet>
 }
 function ManageBooking({edit,course,close,busy,send,serverError}:Actions & {edit:Editing;course?:Course}){
@@ -61,8 +61,8 @@ function ManageBooking({edit,course,close,busy,send,serverError}:Actions & {edit
     {op==="paid"?<div className="enroll-form">
       <label>实际到账时间（北京时间）<input type="datetime-local" min={cnInput(b.created)} max={cnInput(Math.max(Date.now(),now))} value={at} onChange={e=>set(e.target.value)}/></label>
       <p className="muted">请核对实际收款记录。此操作只登记缴费，不会向家长扣款。</p>
-      <div className="early"><Gift size={18}/>{eligible({...b,paid})?"满足赠课条件，将标记 1 次价值 250 元的正课。":"未满足早鸟赠课的时间条件。"}</div>
-    </div>:<p className="rehearsal"><Info size={18}/>{op==="unpaid"?"撤销后将恢复为已锁定、待缴费，取消赠课标记。这不会办理退款。":op==="cancel"?"此操作将取消报名并立即释放 1 个名额。":"将永久删除这条已取消的报名记录及其个人信息，无法恢复。"}</p>}
+      {offersGift(course?.subject)&&<div className="early"><Gift size={18}/>{eligible({...b,paid},course?.subject)?"满足赠课条件，将标记 1 次价值 250 元的正课。":"未满足早鸟赠课的时间条件。"}</div>}
+    </div>:<p className="rehearsal"><Info size={18}/>{op==="unpaid"?"撤销后将恢复为已锁定、待缴费。这不会办理退款。":op==="cancel"?"此操作将取消报名并立即释放 1 个名额。":"将永久删除这条已取消的报名记录及其个人信息，无法恢复。"}</p>}
     <Notice>{serverError}</Notice>
   </Sheet>
 }
@@ -75,10 +75,10 @@ function download(rows:Booking[],courses:Course[]){
     ...rows.map(b=>{
       const c=courses.find(k=>k.id===b.courseId);
       return [formatCode(b.code), c?.name||"", c?hours(c):"",b.student,b.mobile,b.fee===null?"":String(b.fee/100),statusLabel(b),
-        stamp(b.created),b.paid?stamp(b.paid):"",eligible(b)?"价值250元正课1次":"",b.cancelled?stamp(b.cancelled):""];
+        stamp(b.created),b.paid?stamp(b.paid):"",eligible(b,c?.subject)?"价值250元正课1次":"",b.cancelled?stamp(b.cancelled):""];
     })].map(r=>r.map(cell).join(",")).join("\r\n");
   const href=URL.createObjectURL(new Blob(["\ufeff"+data],{type:"text/csv;charset=utf-8"}));
-  const a=document.createElement("a");a.href=href;a.download="MrDai-寒假数学思维冬令营报名-"+cnInput(Date.now()).slice(0,10)+".csv";
+  const a=document.createElement("a");a.href=href;a.download="MrDai-寒假数理化思维冬令营报名-"+cnInput(Date.now()).slice(0,10)+".csv";
   a.click();setTimeout(()=>URL.revokeObjectURL(href),2000);
 }
 export default function StudioPanel(){
@@ -99,17 +99,18 @@ export default function StudioPanel(){
   const close=()=>{open(false);edit(null);setBooking(null);setProfile(null);warn("")};
   if(!data)return <main className="wrap studio"><div className="empty">{err?<><Notice>{err}</Notice><button className="ghost" onClick={reload}>重新加载</button></>:<Busy busy={true} text="读取课表与报名记录…">加载</Busy>}</div></main>;
   const {courses,studio,bookings}=data;
+  const qualifies=(b:Booking)=>eligible(b,courses.find(c=>c.id===b.courseId)?.subject);
   const used=bookings.filter(b=>!b.cancelled);
   const visible=courses.filter(c=>c.visible);
   const stats=[
     ["展示班级",visible.length,CalendarRange],["占用名额",used.length,UsersRound],
-    ["已缴费",used.filter(b=>b.paid).length,WalletCards],["获赠正课",used.filter(eligible).length,Gift]
+    ["已缴费",used.filter(b=>b.paid).length,WalletCards],["数学获赠正课",used.filter(qualifies).length,Gift]
   ] as const;
-  const rows=bookings.filter(b=>(!category||b.courseId===category)&&(!filter||(filter==="gift"?eligible(b):statusLabel(b)===filter))&&
+  const rows=bookings.filter(b=>(!category||b.courseId===category)&&(!filter||(filter==="gift"?qualifies(b):statusLabel(b)===filter))&&
     (!q.trim()||[b.student,b.mobile,b.code,formatCode(b.code)].some(s=>s.toLowerCase().includes(q.trim().toLowerCase()))));
   const modal={close,busy,serverError:err,send};
   return <main className="wrap studio">
-    <div className="studio-head"><div><h1>寒假数学思维冬令营管理</h1><span className={"mode "+studio.mode}>{modeNames[studio.mode]}</span></div>
+    <div className="studio-head"><div><h1>寒假数理化思维冬令营管理</h1><span className={"mode "+studio.mode}>{modeNames[studio.mode]}</span></div>
       <div><button className="ghost" onClick={()=>void reload()} disabled={busy}><RefreshCw size={17} className={busy?"spin":""}/>刷新</button>
       <button className="primary" onClick={()=>open(true)} disabled={busy}><Settings2 size={18}/>招生设置</button></div></div>
     {msg&&<div role="status" className="toast"><Check size={18}/>{msg}</div>}
@@ -136,7 +137,7 @@ export default function StudioPanel(){
     </article>)}</div>:<>
       <div className="search-line"><input type="search" placeholder="学生、手机号或报名编号" aria-label="搜索报名名单" value={q} onChange={e=>search(e.target.value)}/>
         <Drop value={category} label="筛选班级" change={choose}><option value="">全部班级</option>{courses.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</Drop>
-        <Drop value={filter} label="筛选状态" change={status}><option value="">全部状态</option>{["已锁定","已缴费","已取消"].map(i=><option key={i}>{i}</option>)}<option value="gift">获赠正课</option></Drop>
+        <Drop value={filter} label="筛选状态" change={status}><option value="">全部状态</option>{["已锁定","已缴费","已取消"].map(i=><option key={i}>{i}</option>)}<option value="gift">数学获赠正课</option></Drop>
       </div>
       <p className="smallprint">共 {rows.length} 条记录 · 名单含联系方式，请仅用于本次报名管理。所有时间均为北京时间。</p>
       {!rows.length?<div className="empty"><ClipboardList size={34}/>{bookings.length?"没有符合条件的记录":"尚无正式报名"}</div>:
@@ -148,7 +149,7 @@ export default function StudioPanel(){
               {b.paid&&<p>到账　{stamp(b.paid)}</p>}{b.cancelled&&<p>取消　{stamp(b.cancelled)}</p>}</div>
           </div>
           <div className="entry-ops">
-            {eligible(b)&&<span><Gift size={17}/>赠正课 1 次</span>}
+            {qualifies(b)&&<span><Gift size={17}/>赠正课 1 次</span>}
             {!b.cancelled?(b.paid?<><button className="link danger" onClick={()=>setBooking({b,op:"unpaid"})}>撤销缴费确认</button><button className="ghost" onClick={()=>setBooking({b,op:"paid"})}>更正到账时间</button></>:
               <><button className="link danger" onClick={()=>setBooking({b,op:"cancel"})}>取消报名</button>
                 <button className="primary" onClick={()=>setBooking({b,op:"paid"})}>确认缴费</button></>):

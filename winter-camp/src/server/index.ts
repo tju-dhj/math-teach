@@ -52,7 +52,7 @@ async function route(req:IncomingMessage){
       }
       if(path==="/healthz")return Response.json({ok:ready()},{status:ready()?200:503});
       if(path==="/"||path==="/admin"||path==="/admin/"){
-        const html=await render(path!=="/",version);
+        const html=await render(path!=="/",version,url.searchParams.get("subject"));
         return new Response(html,{headers:{"Content-Type":"text/html; charset=utf-8"}});
       }
       if(path==="/api/winter")return getCatalog();

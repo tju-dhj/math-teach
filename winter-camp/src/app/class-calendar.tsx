@@ -25,7 +25,7 @@ export function ClassCalendar({courses,all,grade,subject,clearGrade,open,now,stu
   }
   const isCalendar=image==="calendar";
   const file=(isCalendar?"/studio/calendar-2027.png":"/studio/flyer-2027.png")+"?v=small-class-2027";
-  const scope=grade==="全部"?"全部年级":grade;
+  const scope=grade==="全部"?(new Set(all.map(c=>c.grade)).size===1?all[0].grade:"全部年级"):grade;
   return <section className="wrap showcase camp-calendar" id="calendar" aria-labelledby="calendar-title">
     <div className="showcase-title calendar-heading">
       <h2 id="calendar-title">上课日历</h2>
@@ -35,7 +35,7 @@ export function ClassCalendar({courses,all,grade,subject,clearGrade,open,now,stu
       </div>}
     </div>
     <div className="calendar-context">
-      <p><b>{subject} · {scope}</b>{schedule.winter?"每班共 13 讲":"共 "+schedule.days.length+" 天上课"}
+      <p><b>{subject} · {scope}</b>{schedule.winter?"每班共 "+schedule.days.length+" 讲":"共 "+schedule.days.length+" 天上课"}
         {grade!=="全部"&&<button type="button" onClick={showAll}>查看全部年级</button>}</p>
       <p className="cal-help"><i aria-hidden="true"/>点圈出的日期，查看当天的班次和课程内容</p>
     </div>

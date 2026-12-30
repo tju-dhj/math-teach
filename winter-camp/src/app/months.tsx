@@ -55,7 +55,7 @@ export function Months({schedule,open,selected}:{schedule:Schedule;open:(date:st
     <div className={"month-list"+(schedule.months.length===1?" one-month":"")}>
       {schedule.months.map(month=><MonthCard key={month.id} month={month} schedule={schedule} open={open} selected={selected}/>)}
     </div>
-    {schedule.winter&&<p className="break-note">1 月 27 日、2 月 17 日休息。<span>2 月 1 日至 13 日春节休课，2 月 14 日复课。</span></p>}
+    {schedule.winter&&<p className="break-note">1 月 27 日、2 月 17 日休息。<span>{schedule.science?"1 月 30 日上完年前最后一讲，2 月 16 日复课。":"2 月 1 日至 13 日春节休课，2 月 14 日复课。"}</span></p>}
     {schedule.pending&&<p className="break-note">仅显示日期已确定的课程，其余日期待公布。</p>}
   </>
 }

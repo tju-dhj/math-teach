@@ -14,9 +14,13 @@ test("Beijing deadline treats 23:59:59 as eligible, midnight as late",()=>{
   const midnight=Date.parse("2027-01-10T16:00:00.000Z");
   assert.equal(camp.GIFT_END,midnight);
   const b={created:midnight-5000,cancelled:null,paid:midnight-1};
-  assert.equal(camp.eligible(b),true);
+  assert.equal(camp.eligible(b,"数学"),true);
+  for (const subject of ["物理","化学",undefined]) {
+    assert.equal(camp.eligible(b,subject),false);
+    assert.equal(camp.offersGift(subject),false);
+  }
   for(const field of [{paid:null},{paid:midnight},{created:midnight},{cancelled:midnight}]){
-    assert.equal(camp.eligible({...b,...field}),false);
+    assert.equal(camp.eligible({...b,...field},"数学"),false);
   }
 });
 const key=()=>randomBytes(32).toString("hex");

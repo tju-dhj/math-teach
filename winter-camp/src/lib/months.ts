@@ -1,4 +1,4 @@
-import { CAMP_CONTACT, campRate, hasWinterDates, hours, irregular, isBundledPoster, samples, validDate, type Course, type Lesson } from "./winter";
+import { CAMP_CONTACT, campRate, hasWinterDates, hasScienceDates, hours, irregular, isBundledPoster, samples, validDate, type Course, type Lesson } from "./winter";
 
 export type Meeting = { course: Course; lesson: Lesson; number: number };
 export type Month = {
@@ -40,8 +40,9 @@ export function buildSchedule(courses: Course[]) {
     if (!index.has(id)) index.set(id, monthFor(id));
     index.get(id)!.count++;
   }
-  const winter = courses.length > 0 && courses.every(hasWinterDates);
-  return {months: [...index.values()], byDay, days, pending, winter};
+  const science = courses.length > 0 && courses.every(hasScienceDates);
+  const winter = science || (courses.length > 0 && courses.every(hasWinterDates));
+  return {months: [...index.values()], byDay, days, pending, winter, science};
 }
 
 function printedTimesMatch(c:Course, s:Course){

@@ -19,7 +19,7 @@ function fold(line:string) {
 export function calendarFile(course:Course,now:number,contact="") {
   const stamp=utc(now);
   const lines=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Mr Dai//Winter 2027//ZH","CALSCALE:GREGORIAN",
-    "X-WR-CALNAME:"+clean(course.name+" · 2027 寒假数学思维冬令营")];
+    "X-WR-CALNAME:"+clean(course.name+" · 2027 寒假"+course.subject+"思维冬令营")];
   for(const [i,l] of course.lessons.entries()){
     if(!l.date)throw new Error("缺少上课日期");
     const title=l.title||"课程内容待公布";
